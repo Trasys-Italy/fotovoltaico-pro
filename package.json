@@ -4,11 +4,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "astro build"
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "test": "node tests/fcc.mjs && node tests/tps-geo.mjs",
+    "check": "npm test && node scripts/prepare-photos.mjs && PUBLIC_DEPLOY_ENV=production PUBLIC_TPS_GEO_PILOT=true npm run build && node scripts/check-public.mjs",
+    "prebuild": "node scripts/icons.mjs",
+    "predev": "node scripts/icons.mjs && node scripts/prepare-photos.mjs",
+    "theme": "sh scripts/theme.sh",
+    "test:php": "sh scripts/test-php.sh",
+    "postbuild": "node scripts/tps-geo-build.mjs"
   },
   "dependencies": {
+    "@edomea/tps-theme": "file:.tps-master/theme",
     "astro": "5.16.0",
-    "@edomea/tps-theme": "0.5.1",
     "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "sharp": "0.34.5"
+  },
+  "engines": {
+    "node": "^22.14.0 || ^24.0.0"
   }
 }
