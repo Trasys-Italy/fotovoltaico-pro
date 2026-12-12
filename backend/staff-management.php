@@ -11,16 +11,19 @@ function staffSchema(PDO $pdo):void{
  $lock='twc-staff-'.substr(hash('sha256',(string)$pdo->query('SELECT DATABASE()')->fetchColumn()),0,40);
  $q=$pdo->prepare('SELECT GET_LOCK(?,5)');$q->execute([$lock]);$ok=(int)$q->fetchColumn();$q->closeCursor();if($ok!==1)throw new RuntimeException('migration lock');
  try{
-  $q=$pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fvp_pending_accounts' AND INDEX_NAME='fvp_one_operational' AND NON_UNIQUE=0");$protected=(int)$q->fetchColumn()>0;$q->closeCursor();
+  $q=$pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='twc_pending_accounts' AND INDEX_NAME='fvp_one_operational' AND NON_UNIQUE=0");$protected=(int)$q->fetchColumn()>0;$q->closeCursor();
   if(!$protected){
-   $q=$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fvp_pending_accounts' AND COLUMN_NAME='operational_singleton'");$exists=(int)$q->fetchColumn()>0;$q->closeCursor();
-   if(!$exists)$pdo->exec("ALTER TABLE fvp_pending_accounts ADD COLUMN operational_singleton TINYINT GENERATED ALWAYS AS (CASE WHEN role_id='operational_admin' THEN 1 ELSE NULL END) STORED, ADD UNIQUE KEY fvp_one_operational (operational_singleton)");
-   else $pdo->exec("ALTER TABLE fvp_pending_accounts ADD UNIQUE KEY fvp_one_operational (operational_singleton)");
+   $q=$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='twc_pending_accounts' AND COLUMN_NAME='operational_singleton'");$exists=(int)$q->fetchColumn()>0;$q->closeCursor();
+   if(!$exists)$pdo->exec("ALTER TABLE twc_pending_accounts ADD COLUMN operational_singleton TINYINT GENERATED ALWAYS AS (CASE WHEN role_id='operational_admin' THEN 1 ELSE NULL END) STORED, ADD UNIQUE KEY fvp_one_operational (operational_singleton)");
+   else $pdo->exec("ALTER TABLE twc_pending_accounts ADD UNIQUE KEY fvp_one_operational (operational_singleton)");
   }
-  $q=$pdo->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fvp_pending_accounts' AND CONSTRAINT_NAME='fvp_pending_operational'");$exists=(int)$q->fetchColumn()>0;$q->closeCursor();
-  if($exists)$pdo->exec("ALTER TABLE fvp_pending_accounts DROP CHECK fvp_pending_operational");
-  $q=$pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fvp_pending_accounts' AND INDEX_NAME='role_id' AND NON_UNIQUE=0");$exists=(int)$q->fetchColumn()>0;$q->closeCursor();
-  if($exists)$pdo->exec("ALTER TABLE fvp_pending_accounts DROP INDEX role_id");
+  $q=$pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='twc_pending_accounts' AND CONSTRAINT_TYPE='CHECK' AND CONSTRAINT_NAME IN ('twc_pending_operational','fvp_pending_operational')");
+  $checks=$q->fetchAll(PDO::FETCH_COLUMN);$q->closeCursor();
+  foreach($checks as $check){
+   if(in_array($check,['twc_pending_operational','fvp_pending_operational'],true))$pdo->exec('ALTER TABLE twc_pending_accounts DROP CHECK '.$check);
+  }
+  $q=$pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='twc_pending_accounts' AND INDEX_NAME='role_id' AND NON_UNIQUE=0");$exists=(int)$q->fetchColumn()>0;$q->closeCursor();
+  if($exists)$pdo->exec("ALTER TABLE twc_pending_accounts DROP INDEX role_id");
  }finally{$q=$pdo->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$lock]);$q->closeCursor();}
 }
 function staffAvailable(PDO $pdo):bool{
@@ -36,8 +39,8 @@ function staffManage(PDO $pdo,string $dir,array $actor,array $technical):void{
  if($step===null){$_SESSION['auth_error']=true;$back();}
  $pdo->beginTransaction();
  try{
-  $q=$pdo->prepare("SELECT id FROM fvp_pending_accounts WHERE id=? AND role_id='operational_admin' FOR UPDATE");$q->execute([$actor['id']]);if(!$q->fetchColumn())throw new RuntimeException('permission');
-  $q=$pdo->prepare('UPDATE fvp_operational_auth SET last_step=? WHERE account_id=? AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ?');$q->execute([$step,$actor['id'],$step,$actor['password_hash'],$actor['totp_cipher']]);if($q->rowCount()!==1){$_SESSION['auth_error']=true;throw new RuntimeException('authentication');}
+  $q=$pdo->prepare("SELECT id FROM twc_pending_accounts WHERE id=? AND role_id='operational_admin' FOR UPDATE");$q->execute([$actor['id']]);if(!$q->fetchColumn())throw new RuntimeException('permission');
+  $q=$pdo->prepare('UPDATE twc_operational_auth SET last_step=? WHERE account_id=? AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ?');$q->execute([$step,$actor['id'],$step,$actor['password_hash'],$actor['totp_cipher']]);if($q->rowCount()!==1){$_SESSION['auth_error']=true;throw new RuntimeException('authentication');}
   $act=$_POST['action'];$id=0;
   if(in_array($act,['staff_edit','staff_delete','staff_cancel_invite'],true)){
    $target=filter_var($_POST['account_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -61,10 +64,10 @@ function staffManage(PDO $pdo,string $dir,array $actor,array $technical):void{
   if($act==='staff_create'){
    [$user,$email,$role]=staffInput($_POST);$profile=staffProfileInput($_POST);
    if(strcasecmp($user,$technical['username'])===0)throw new InvalidArgumentException('username');
-   $q=$pdo->prepare('INSERT INTO fvp_pending_accounts (username,email,role_id,created_at) VALUES (?,?,?,UTC_TIMESTAMP())');$q->execute([$user,$email,$role]);$id=(int)$pdo->lastInsertId();staffProfileSave($pdo,$id,$profile);
+   $q=$pdo->prepare('INSERT INTO twc_pending_accounts (username,email,role_id,created_at) VALUES (?,?,?,UTC_TIMESTAMP())');$q->execute([$user,$email,$role]);$id=(int)$pdo->lastInsertId();staffProfileSave($pdo,$id,$profile);
   }else{
    $id=filter_var($_POST['account_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id)throw new InvalidArgumentException('id');
-   $q=$pdo->prepare('SELECT p.id,p.email,p.role_id,a.activated_at,COALESCE(s.status,\'active\') status FROM fvp_pending_accounts p LEFT JOIN fvp_operational_auth a ON a.account_id=p.id LEFT JOIN fvp_staff_state s ON s.account_id=p.id WHERE p.id=? FOR UPDATE');$q->execute([$id]);$target=$q->fetch(PDO::FETCH_ASSOC);
+   $q=$pdo->prepare('SELECT p.id,p.email,p.role_id,a.activated_at,COALESCE(s.status,\'active\') status FROM twc_pending_accounts p LEFT JOIN twc_operational_auth a ON a.account_id=p.id LEFT JOIN twc_staff_state s ON s.account_id=p.id WHERE p.id=? FOR UPDATE');$q->execute([$id]);$target=$q->fetch(PDO::FETCH_ASSOC);
    if(!$target||!ordinaryRole($target['role_id'])||!staffEnabled($target)||!empty($target['activated_at']))throw new RuntimeException('target');
    $email=$target['email'];
   }
@@ -72,9 +75,10 @@ function staffManage(PDO $pdo,string $dir,array $actor,array $technical):void{
   $url=invitationIssue($pdo,$id,$email,'https://'.$host.'/backend/');$pdo->commit();
  }catch(Throwable $ex){if($pdo->inTransaction())$pdo->rollBack();if($ex instanceof PDOException&&($ex->errorInfo[1]??0)==1062)staffNotice('Username già esistente','Scegli un altro username.',false);else staffNotice('Operazione non riuscita','Verifica i dati e usa un codice MFA non ancora utilizzato.',false);auditEvent($pdo,'staff_provision','failure');$back();}
  $delivery='failed';
- try{$cfg=smtpLoad($dir);if(!$cfg)throw new RuntimeException('smtp missing');smtpSendText($cfg,$email,'Attivazione account', "Invito personale valido 24 ore.\n".$url."\nNon inoltrare il messaggio.");$delivery='accepted';}catch(Throwable $ex){}
- $q=$pdo->prepare("UPDATE fvp_account_invites SET delivery=?,expires_at=IF(?='accepted',expires_at,UTC_TIMESTAMP()) WHERE account_id=? AND token_hash=?");$q->execute([$delivery,$delivery,$id,hash('sha256',substr($url,-64))]);
- $_SESSION['staff_notice']=$delivery==='accepted'?'Invito accettato dal server SMTP.':'Account registrato, invio non riuscito. Puoi reinviare l’invito.';
+ $deliveryError='';
+ try{$cfg=smtpLoad($dir);if(!$cfg)throw new RuntimeException('smtp missing');smtpSendText($cfg,$email,'Attivazione account', "Invito personale valido 24 ore.\n".$url."\nNon inoltrare il messaggio.");$delivery='accepted';}catch(Throwable $ex){$deliveryError=smtpSafeError($ex);}
+ $q=$pdo->prepare("UPDATE twc_account_invites SET delivery=?,expires_at=IF(?='accepted',expires_at,UTC_TIMESTAMP()) WHERE account_id=? AND token_hash=?");$q->execute([$delivery,$delivery,$id,hash('sha256',substr($url,-64))]);
+ $_SESSION['staff_notice']=$delivery==='accepted'?'Invito accettato dal server SMTP.':'L’account resta registrato. '.$deliveryError.' Puoi reinviare l’invito.';
  staffNotice($act==='staff_create'?($delivery==='accepted'?'Utente creato, invito inviato':'Utente creato, invio invito non riuscito'):($delivery==='accepted'?'Invito inviato':'Invio invito non riuscito'),$_SESSION['staff_notice'],$delivery==='accepted');
  auditEvent($pdo,'staff_provision',$delivery==='accepted'?'success':'failure');$back();
 }

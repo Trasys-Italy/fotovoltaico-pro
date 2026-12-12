@@ -1,0 +1,20 @@
+.up-nav a[href="/richiedi-consulenza/?origine=topbar"],
+.fvp-lead-cta {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:8px 14px;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:#E5A500;
+  color:#18271e;
+  font:inherit;
+  font-weight:750;
+  text-decoration:none;
+}
+.up-nav a[href="/richiedi-consulenza/?origine=topbar"]:hover,
+.fvp-lead-cta:hover { color:#18271e; background:#f0b721; }
+.fvp-lead-cta:focus-visible { outline:3px solid #31563d; outline-offset:3px; }
+button.fvp-lead-cta { cursor:pointer; }
+button.fvp-lead-cta:disabled { cursor:wait; opacity:.65; }

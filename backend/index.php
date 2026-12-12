@@ -8,13 +8,24 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-if (($_SERVER['HTTP_HOST']??'') !== 'staging.fotovoltaicopro.it' || empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off') {http_response_code(403);exit;}
-$dir='/home/tksitaly/fotovoltaicopro-private/staging';
+require_once __DIR__.'/site-config.php';
+$environment=webCoreRequireEnvironment();
+$dir=webCorePrivateDir($environment);
 require __DIR__.'/i18n.php';
 header('Content-Language: '.webCoreLanguage());
 require __DIR__.'/smtp-core.php';
+require_once __DIR__.'/fcc-access-core.php';
+require_once __DIR__.'/fcc-catalog.php';
+require_once __DIR__.'/plugins/tps-security/src/TpsSecurity.php';
+require_once __DIR__.'/plugins/tps-security/src/admin.php';
+function fvpTpsSecurity(string $dir):TpsSecurity{return TpsSecurity::forInstall($dir,[webCoreHost(WEB_CORE_ENVIRONMENT)]);}
 require __DIR__.'/rbac-core.php';
+require __DIR__.'/operational-workspaces.php';
 require __DIR__.'/plugin-manager.php';
+const TWC_CORE_ACTIONS=['token','enroll','login','rotate','download','confirm_recovery','change_password','change_email','mfa_begin','mfa_cancel','mfa_finish','reset_begin','reset_verify','reset_download','reset_commit','reset_cancel','master_begin','master_proof','master_cancel','revoke_others','smtp_save','smtp_test','plugin_prepare','plugin_install','plugin_remove','admin_profile_save','password_reset_begin','operational_provision','invite_save','invite_send','invite_save_send','invite_revoke','tps_security_keys','tps_security_activate','tps_security_disable','fcc_password_save','fcc_catalog_import','backup_drive_save','backup_drive_connect','plugin_activate','plugin_deactivate','plugin_update','plugin_release','plugin_unlock','plugin_toggle'];
+final class TwcUnlockDone extends Exception{}
+require_once __DIR__.'/plugin-session.php';
+function twcPluginAllowed(string $role,string $permission):bool{$known=false;foreach(roleCatalog() as $r)if(in_array($permission,$r[1],true)){$known=true;break;}return $known?roleAllows($role,$permission):$role==='technical_admin';}
 require __DIR__.'/account-provision.php';
 require __DIR__.'/account-invite.php';
 require __DIR__.'/operational-auth.php';
@@ -25,9 +36,7 @@ require __DIR__.'/staff-management.php';
 require __DIR__.'/staff-state.php';
 require __DIR__.'/staff-sessions.php';
 require __DIR__.'/staff-profile.php';
-const WEB_CORE_DOMAIN='fotovoltaicopro.it';
-const WEB_CORE_ENVIRONMENT='staging';
-$activationBase='https://staging.fotovoltaicopro.it/backend/';
+$activationBase=webCoreBackendBase($environment);
 function e(string $s):string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function field(string $name,string $label,string $type='text',string $auto='off'):void {echo '<label>'.te($label).'<input required name="'.e($name).'" type="'.e($type).'" autocomplete="'.e($auto).'" maxlength="256"></label>';}
 function formStart():void{echo '<form method="post"><input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">';}
@@ -40,7 +49,8 @@ function validPrivate(string $path,int $mode):bool{return !is_link($path)&&realp
 function keyRead(string $dir):string{$p=$dir.'/app.key';if(!is_file($p)||!validPrivate($p,0600))throw new RuntimeException('key');$k=file_get_contents($p);if(strlen($k)!==SODIUM_CRYPTO_SECRETBOX_KEYBYTES)throw new RuntimeException('key');return $k;}
 function seal(string $s,string $k):string{$n=random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);return base64_encode($n.sodium_crypto_secretbox($s,$n,$k));}
 function unseal(string $s,string $k):string{$v=base64_decode($s,true);if($v===false||strlen($v)<=24)throw new RuntimeException('crypto');$p=sodium_crypto_secretbox_open(substr($v,24),substr($v,0,24),$k);if($p===false)throw new RuntimeException('crypto');return $p;}
-function tokenValid(string $dir,string $input):bool{$p=$dir.'/activation.token';if(!is_file($p)||!validPrivate($p,0600)||filemtime($p)<time()-86400)return false;$token=trim(file_get_contents($p));return strlen($token)>=40&&strlen($token)<=128&&hash_equals($token,$input);}
+function tokenValid(string $dir,string $input):bool{$p=$dir.'/activation.token';if(!is_file($p)||!validPrivate($p,0600)||filemtime($p)<time()-86400)return false;$token=trim(file_get_contents($p));if(preg_match('/^sha256:([a-f0-9]{64})$/D',$token,$m))return strlen($input)>=40&&strlen($input)<=128&&hash_equals($m[1],hash('sha256',$input));return strlen($token)>=40&&strlen($token)<=128&&hash_equals($token,$input);}
+function activationDigest(string $dir):?string{$p=$dir.'/activation.token';if(!is_file($p)||!validPrivate($p,0600)||filemtime($p)<time()-86400)return null;$token=trim(file_get_contents($p));if(preg_match('/^sha256:([a-f0-9]{64})$/D',$token,$m))return $m[1];return strlen($token)>=40&&strlen($token)<=128?hash('sha256',$token):null;}
 function authFingerprint(array $admin):string{return hash('sha256',json_encode([$admin['password_hash'],$admin['email'],$admin['totp_cipher']],JSON_THROW_ON_ERROR));}
 function recoveryMatches(array $hashes,string $key):bool{if(count($hashes)<1||count($hashes)>8||!preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/D',$key))return false;$ok=false;foreach($hashes as $hash){if(is_string($hash)&&password_verify($key,$hash))$ok=true;}return $ok;}
 function recoveryState(array $admin):string{return hash('sha256',authFingerprint($admin).$admin['recovery_hashes'].$admin['master_hash']);}
@@ -58,10 +68,10 @@ function recoveryDownload(string $username,string $key,string $master=''):never 
  echo "Conservare offline in luogo protetto. Per recuperare MFA usa username, password e Recovery Key. La Master Recovery Key richiede anche la verifica del controllo dell’hosting.\n";exit;
 }
 function auditEvent(PDO $pdo,string $event,string $outcome):void{
- try{$q=$pdo->prepare('INSERT INTO fvp_security_audit (created_at,event,outcome) VALUES (UTC_TIMESTAMP(),?,?)');$q->execute([$event,$outcome]);}catch(Throwable $e){error_log('FVP security audit unavailable');}
+ try{$q=$pdo->prepare('INSERT INTO twc_security_audit (created_at,event,outcome) VALUES (UTC_TIMESTAMP(),?,?)');$q->execute([$event,$outcome]);}catch(Throwable $e){error_log('FVP security audit unavailable');}
 }
 function registerSession(PDO $pdo,array $admin):void{
- $id=bin2hex(random_bytes(32));$q=$pdo->prepare('INSERT INTO fvp_security_sessions (id,fingerprint,created_at,last_seen) VALUES (?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())');$q->execute([$id,authFingerprint($admin)]);$_SESSION['registry_id']=$id;
+ $id=bin2hex(random_bytes(32));$q=$pdo->prepare('INSERT INTO twc_security_sessions (id,fingerprint,created_at,last_seen) VALUES (?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())');$q->execute([$id,authFingerprint($admin)]);$_SESSION['registry_id']=$id;
 }
 $view='locked';$message='';$codes=[];$master='';
 try{
@@ -69,33 +79,45 @@ try{
  if(!validPrivate($dir,0700)||!validPrivate(dirname($dir),0700)||!validPrivate($dir.'/config.php',0600))throw new RuntimeException('private');
  ob_start();
  try { $cfg=require $dir.'/config.php'; } finally { ob_end_clean(); }
- if(!is_array($cfg)||!is_array($cfg['database']??null))throw new RuntimeException('config');
- $db=$cfg['database'];
- if(($cfg['environment']??'')!=='staging'||$db['name']!=='tksitaly_fv_stage'||$db['user']!=='tksitaly_fv_stage'||$db['host']!=='localhost')throw new RuntimeException('environment');
- $pdo=new PDO('mysql:host=localhost;dbname=tksitaly_fv_stage;charset=utf8mb4',$db['user'],$db['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
+ $pdo=webCorePdo(webCoreDatabaseConfig($cfg,$environment));
+ $tables=$pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+ if(in_array('fvp_admin',$tables,true)){
+  $expected=['twc_admin','twc_admin_profile','twc_security_audit','twc_security_sessions','twc_pending_accounts','twc_account_invites','twc_operational_auth','twc_staff_state','twc_staff_history','twc_staff_sessions','twc_staff_session_audit','twc_staff_profiles','twc_user_nicknames'];
+  if(array_diff($expected,$tables)||!$pdo->query('SELECT 1 FROM twc_admin WHERE id=1')->fetchColumn())throw new RuntimeException('FVP schema cutover incomplete');
+ }
  $sessions=$dir.'/sessions';if(!is_dir($sessions)&&!mkdir($sessions,0700))throw new RuntimeException('session');if(!validPrivate($sessions,0700))throw new RuntimeException('session');
  if(headers_sent()||session_status()!==PHP_SESSION_NONE)throw new RuntimeException('session state');
- if(ini_set('session.save_path',$sessions)===false||ini_set('session.use_strict_mode','1')===false||ini_set('session.use_only_cookies','1')===false||ini_set('session.use_trans_sid','0')===false||session_name('__Secure-FVPstage')===false||!session_set_cookie_params(['lifetime'=>0,'path'=>'/backend/','secure'=>true,'httponly'=>true,'samesite'=>'Strict'])||!session_start()||session_status()!==PHP_SESSION_ACTIVE)throw new RuntimeException('session start');
+ if(ini_set('session.save_path',$sessions)===false||ini_set('session.use_strict_mode','1')===false||ini_set('session.use_only_cookies','1')===false||ini_set('session.use_trans_sid','0')===false||session_name(webCoreSessionName($environment))===false||!session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict'])||!session_start()||session_status()!==PHP_SESSION_ACTIVE)throw new RuntimeException('session start');
  if(isset($_SESSION['seen'])&&(time()-$_SESSION['seen']>900||time()-($_SESSION['started']??0)>28800)){$_SESSION=[];session_regenerate_id(true);}
+ // Move a cookie from the old backend scope once a request reaches the TPS login.
+ if(!defined('FVP_WORKSPACE')&&isset($_COOKIE[session_name()])){
+  $cookie=['path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict'];
+  setcookie(session_name(),session_id(),$cookie);
+  setcookie(session_name(),'',array_replace($cookie,['expires'=>1,'path'=>'/backend/']));
+ }
  $_SESSION['started']??=time();$_SESSION['seen']=time();$_SESSION['csrf']??=bin2hex(random_bytes(32));
- $pdo->exec("CREATE TABLE IF NOT EXISTS fvp_admin (id TINYINT PRIMARY KEY, username VARCHAR(64) NOT NULL, email VARCHAR(254) NOT NULL, password_hash VARCHAR(255) NOT NULL, totp_cipher TEXT NOT NULL, last_step BIGINT NOT NULL, recovery_hashes TEXT NOT NULL, master_hash VARCHAR(255) NOT NULL, CONSTRAINT fvp_single_admin CHECK (id=1)) ENGINE=InnoDB");
- $pdo->exec("CREATE TABLE IF NOT EXISTS fvp_security_audit (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,created_at DATETIME NOT NULL,event VARCHAR(48) NOT NULL,outcome VARCHAR(16) NOT NULL,INDEX(created_at)) ENGINE=InnoDB");
- $pdo->exec("CREATE TABLE IF NOT EXISTS fvp_security_sessions (id CHAR(64) PRIMARY KEY,fingerprint CHAR(64) NOT NULL,created_at DATETIME NOT NULL,last_seen DATETIME NOT NULL,INDEX(last_seen)) ENGINE=InnoDB");
- $pdo->exec("DELETE FROM fvp_security_sessions WHERE last_seen < UTC_TIMESTAMP()-INTERVAL 15 MINUTE OR created_at < UTC_TIMESTAMP()-INTERVAL 8 HOUR");
- $pdo->exec("DELETE FROM fvp_security_audit WHERE created_at < UTC_TIMESTAMP()-INTERVAL 30 DAY");
- $pdo->exec("CREATE TABLE IF NOT EXISTS fvp_admin_profile (admin_id TINYINT PRIMARY KEY,first_name VARCHAR(100) NOT NULL DEFAULT '',last_name VARCHAR(100) NOT NULL DEFAULT '',phone VARCHAR(40) NOT NULL DEFAULT '',updated_at DATETIME NOT NULL, FOREIGN KEY(admin_id) REFERENCES fvp_admin(id)) ENGINE=InnoDB");
- pendingAccountSchema($pdo);invitationSchema($pdo);operationalSchema($pdo);staffStateSchema($pdo);staffSessionSchema($pdo);staffSessionAuditSchema($pdo);staffProfileSchema($pdo);$pdo->exec("DELETE FROM fvp_staff_sessions WHERE last_seen<UTC_TIMESTAMP()-INTERVAL 15 MINUTE OR created_at<UTC_TIMESTAMP()-INTERVAL 8 HOUR");
- $admin=$pdo->query('SELECT * FROM fvp_admin WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+ $pdo->exec("CREATE TABLE IF NOT EXISTS twc_admin (id TINYINT PRIMARY KEY, username VARCHAR(64) NOT NULL, email VARCHAR(254) NOT NULL, password_hash VARCHAR(255) NOT NULL, totp_cipher TEXT NOT NULL, last_step BIGINT NOT NULL, recovery_hashes TEXT NOT NULL, master_hash VARCHAR(255) NOT NULL, CONSTRAINT fvp_single_admin CHECK (id=1)) ENGINE=InnoDB");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS twc_security_audit (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,created_at DATETIME NOT NULL,event VARCHAR(48) NOT NULL,outcome VARCHAR(16) NOT NULL,INDEX(created_at)) ENGINE=InnoDB");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS twc_security_sessions (id CHAR(64) PRIMARY KEY,fingerprint CHAR(64) NOT NULL,created_at DATETIME NOT NULL,last_seen DATETIME NOT NULL,INDEX(last_seen)) ENGINE=InnoDB");
+ $pdo->exec("DELETE FROM twc_security_sessions WHERE last_seen < UTC_TIMESTAMP()-INTERVAL 15 MINUTE OR created_at < UTC_TIMESTAMP()-INTERVAL 8 HOUR");
+ $pdo->exec("DELETE FROM twc_security_audit WHERE created_at < UTC_TIMESTAMP()-INTERVAL 30 DAY");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS twc_admin_profile (admin_id TINYINT PRIMARY KEY,first_name VARCHAR(100) NOT NULL DEFAULT '',last_name VARCHAR(100) NOT NULL DEFAULT '',phone VARCHAR(40) NOT NULL DEFAULT '',updated_at DATETIME NOT NULL, FOREIGN KEY(admin_id) REFERENCES twc_admin(id)) ENGINE=InnoDB");
+ pendingAccountSchema($pdo);invitationSchema($pdo);operationalSchema($pdo);staffStateSchema($pdo);staffSessionSchema($pdo);staffSessionAuditSchema($pdo);staffProfileSchema($pdo);$pdo->exec("DELETE FROM twc_staff_sessions WHERE last_seen<UTC_TIMESTAMP()-INTERVAL 15 MINUTE OR created_at<UTC_TIMESTAMP()-INTERVAL 8 HOUR");
+ $admin=$pdo->query('SELECT * FROM twc_admin WHERE id=1')->fetch(PDO::FETCH_ASSOC);
  nicknameSchema($pdo);
+ if(defined('FVP_WORKSPACE')&&!isset($_SESSION['operational_id'])){
+  header('Location: /backend/?ritorno='.FVP_WORKSPACE,true,303);exit;
+ }
  if($admin){$admin['nickname']=nicknameRead($pdo,'technical',1);operationalDispatch($pdo,$dir,$admin);}
+ if(defined('FVP_WORKSPACE')){http_response_code(503);exit('Area operativa indisponibile.');}
  $view=$admin?'login':(is_file($dir.'/activation.token')?'token':'locked');
  if($admin&&($_SESSION['auth']??false)===true&&(!is_string($_SESSION['auth_fingerprint']??null)||!hash_equals(authFingerprint($admin),$_SESSION['auth_fingerprint'])||!is_string($_SESSION['registry_id']??null))){
   $_SESSION=[];if(!session_regenerate_id(true))throw new RuntimeException('session rotate');$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'started'=>time(),'seen'=>time()];
  }
  if($admin&&($_SESSION['auth']??false)===true){
-  $q=$pdo->prepare('SELECT id FROM fvp_security_sessions WHERE id=? AND fingerprint=? AND last_seen>=UTC_TIMESTAMP()-INTERVAL 15 MINUTE AND created_at>=UTC_TIMESTAMP()-INTERVAL 8 HOUR');$q->execute([$_SESSION['registry_id'],authFingerprint($admin)]);
+  $q=$pdo->prepare('SELECT id FROM twc_security_sessions WHERE id=? AND fingerprint=? AND last_seen>=UTC_TIMESTAMP()-INTERVAL 15 MINUTE AND created_at>=UTC_TIMESTAMP()-INTERVAL 8 HOUR');$q->execute([$_SESSION['registry_id'],authFingerprint($admin)]);
   if(!$q->fetchColumn()){$_SESSION=[];if(!session_regenerate_id(true))throw new RuntimeException('session rotate');$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'started'=>time(),'seen'=>time()];}
-  else{$q=$pdo->prepare('UPDATE fvp_security_sessions SET last_seen=UTC_TIMESTAMP() WHERE id=?');$q->execute([$_SESSION['registry_id']]);}
+  else{$q=$pdo->prepare('UPDATE twc_security_sessions SET last_seen=UTC_TIMESTAMP() WHERE id=?');$q->execute([$_SESSION['registry_id']]);}
  }
  if($admin&&session_status()===PHP_SESSION_ACTIVE&&($_SESSION['auth']??false)===true){
   $hashes=json_decode($admin['recovery_hashes'],true,512,JSON_THROW_ON_ERROR);
@@ -115,14 +137,122 @@ try{
   $challenge=$_SESSION['master_challenge'];if(($challenge['until']??0)<time()){unset($_SESSION['master_challenge']);}else{$view='master_proof';}
  }
  if(!$admin&&isset($_SESSION['enroll'])&&($_SESSION['enroll_until']??0)>time())$view='enroll';
+ $twcRuntime=null;
+ if($view==='dashboard'){
+  require_once __DIR__.'/plugin-runtime.php';
+  try{
+   $twcRuntime=new TwcRuntime($dir,__DIR__.'/plugins',$pdo,(string)webCoreSiteDefinition()['version'],TWC_CORE_ACTIONS);
+   foreach($twcRuntime->boot() as $id=>$issue)error_log('TPS plugin '.$id.': '.$issue);
+  }catch(Throwable $e){error_log('TPS plugin runtime '.get_class($e));$twcRuntime=null;}
+  if(isset($_GET['plugin_asset'])&&is_string($_GET['plugin_asset'])){
+   TwcRuntime::serveAsset($dir,__DIR__.'/plugins',$_GET['plugin_asset']);exit;
+  }
+ }
  if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
   if(!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf']))throw new RuntimeException('csrf');
   $act=$_POST['action']??'';
-  if($act==='logout'){if(isset($_SESSION['registry_id'])){$q=$pdo->prepare('DELETE FROM fvp_security_sessions WHERE id=?');$q->execute([$_SESSION['registry_id']]);auditEvent($pdo,'logout','success');}$_SESSION=[];session_regenerate_id(true);header('Location: ./',true,303);exit;}
-  if(!in_array($act,['token','enroll','login','rotate','download','confirm_recovery','change_password','change_email','mfa_begin','mfa_cancel','mfa_finish','reset_begin','reset_verify','reset_download','reset_commit','reset_cancel','master_begin','master_proof','master_cancel','revoke_others','smtp_save','smtp_test','plugin_prepare','plugin_install','plugin_remove','admin_profile_save','password_reset_begin','operational_provision','invite_save','invite_send','invite_save_send','invite_revoke'],true))throw new RuntimeException('action');
+  if($act==='logout'){if(isset($_SESSION['registry_id'])){$q=$pdo->prepare('DELETE FROM twc_security_sessions WHERE id=?');$q->execute([$_SESSION['registry_id']]);auditEvent($pdo,'logout','success');}$_SESSION=[];session_regenerate_id(true);header('Location: ./',true,303);exit;}
+  $pluginAction=is_string($act)?($twcRuntime?->actions[$act]??null):null;
+  if(!in_array($act,TWC_CORE_ACTIONS,true)&&$pluginAction===null)throw new RuntimeException('action');
   if($view==='dashboard'){
-   $permission=is_string($act)?backendActionPermission($act):null;
-   if($permission===null||!roleAllows(legacyBackendRole($admin),$permission)){auditEvent($pdo,'authorization_denied','failure');http_response_code(403);exit('Operazione non autorizzata.');}
+   $role=legacyBackendRole($admin);
+   $permission=$pluginAction?$pluginAction['permission']:(is_string($act)?backendActionPermission($act):null);
+   if($permission===null||!($pluginAction?twcPluginAllowed($role,$permission):roleAllows($role,$permission))){auditEvent($pdo,'authorization_denied','failure');http_response_code(403);exit('Operazione non autorizzata.');}
+  }
+  if(($pluginAction || in_array($act,['plugin_toggle','plugin_activate','plugin_deactivate','plugin_update','plugin_release','plugin_unlock'],true)) && $view!=='dashboard'){
+   http_response_code(403);exit('Operazione non autorizzata.');
+  }
+  if($act==='plugin_toggle'){
+   // Interruttore dei plugin: un clic durante la sessione di gestione plugin (password + TOTP all'ingresso, 15 minuti di inattività).
+   $notice='Sessione di gestione plugin scaduta: rientra con password e codice Authenticator.';$success=false;
+   if(twcPluginSessionOpen()&&$twcRuntime){twcPluginSessionTouch();
+    try{
+     $pid=(string)($_POST['plugin_id']??'');if(!preg_match('/^[a-z][a-z0-9-]{2,62}$/D',$pid))throw new RuntimeException('plugin non valido');
+     $status=$twcRuntime->plugins[$pid]['status']??'';$on=($_POST['to']??'')==='on';
+     if(in_array($status,['core','suspended'],true)){$twcRuntime->setSuspended($pid,!$on);$notice=$on?'Plugin ripreso.':'Plugin sospeso: nessun effetto finché non lo riaccendi.';}
+     elseif($on){if($status==='quarantined')$twcRuntime->release($pid);$twcRuntime->reenable($pid);$notice='Plugin riacceso.';}
+     else{$twcRuntime->deactivate($pid);$notice='Plugin spento.';}
+     $success=true;
+    }catch(Throwable $ex){error_log('TPS plugin toggle failure '.get_class($ex));$notice='Operazione non riuscita: '.mb_substr($ex->getMessage(),0,200);}
+   }
+   auditEvent($pdo,'plugin_toggle'.(isset($pid)?'_'.$pid:''),$success?'success':'failure');$_SESSION['plugin_runtime_notice']=$notice;header('Location: ./?section=plugins#runtime',true,303);exit;
+  }
+  if(in_array($act,['plugin_activate','plugin_deactivate','plugin_update','plugin_release','plugin_unlock'],true)||$pluginAction){
+   // TPS Plugin Runtime: ingresso nella gestione (password + TOTP), gestione nella sessione aperta, azioni dei plugin (password + TOTP se il plugin lo richiede).
+   $needReauth=$act==='plugin_unlock'||($pluginAction&&$pluginAction['reauth']);$success=false;$notice='Autenticazione errata.';$authOk=!$needReauth;
+   if(!$pluginAction&&$act!=='plugin_unlock'){$authOk=twcPluginSessionOpen();if($authOk)twcPluginSessionTouch();else $notice='Sessione di gestione plugin scaduta: rientra con password e codice Authenticator.';}
+   if($needReauth){
+    limitAttempt($dir);
+    $pw=$_POST['current_password']??null;$otp=$_POST['otp']??null;
+    $step=is_string($pw)&&strlen($pw)<=256&&is_string($otp)&&password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
+    if($step!==null){$q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher']]);$authOk=$q->rowCount()===1;}
+   }
+   // Se la riautenticazione di un'azione di plugin fallisce si torna comunque alla sezione del plugin (con l'avviso), non alla gestione plugin.
+   $back=$pluginAction&&$twcRuntime?'./?section='.rawurlencode((string)array_key_first(array_filter($twcRuntime->sections,fn($s)=>$s['plugin']===$pluginAction['plugin'])) ?: 'plugins'):'./?section=plugins';
+   if($authOk){
+    try{
+     if(!$twcRuntime)throw new RuntimeException('runtime non disponibile');
+     if($pluginAction){
+      $back='./?section='.rawurlencode((string)array_key_first(array_filter($twcRuntime->sections,fn($s)=>$s['plugin']===$pluginAction['plugin'])) ?: 'plugins');
+      $post=$_POST;unset($post['current_password'],$post['otp'],$post['csrf']);
+      $notice=(string)$twcRuntime->run($pluginAction['plugin'],$pluginAction['handler'],$post,(string)($_SERVER['REMOTE_ADDR']??''));$success=true;
+     }else{
+      if($act==='plugin_unlock'){twcPluginSessionTouch();$notice='';$success=true;$back='./?section=plugins#runtime';throw new TwcUnlockDone();}
+      $pid=(string)($_POST['plugin_id']??'');if(!preg_match('/^[a-z][a-z0-9-]{2,62}$/D',$pid))throw new RuntimeException('plugin non valido');
+      if(in_array($act,['plugin_activate','plugin_update'],true)){
+       if($act==='plugin_activate'&&($_POST['approve_capabilities']??'')!=='1')throw new RuntimeException('approva le capacità richieste dal plugin');
+       // Backup del Core prima di attivare o aggiornare un plugin: se è configurato e non riesce, l'operazione si ferma.
+       require_once __DIR__.'/backup/backup-core.php';
+       if(bkpConfigured(bkpSettings($dir)))bkpRun($pdo,$dir,'preupdate',($act==='plugin_activate'?'attivazione':'aggiornamento').' plugin '.$pid,(string)$admin['username'],webCoreProjectName().' backup - '.webCoreHost(WEB_CORE_ENVIRONMENT),null,'bkpHttp');
+       $act==='plugin_activate'?$twcRuntime->activate($pid):$twcRuntime->update($pid);
+       $notice=$act==='plugin_activate'?'Plugin attivato.':'Plugin aggiornato.';
+      }elseif($act==='plugin_deactivate'){$twcRuntime->deactivate($pid);$notice='Plugin disattivato.';}
+      else{$twcRuntime->release($pid);$notice='Quarantena rimossa: il plugin resta disattivo finché non lo riattivi.';}
+      $success=true;
+     }
+    }catch(TwcUnlockDone){}catch(Throwable $ex){error_log('TPS runtime action failure '.get_class($ex));$notice='Operazione non riuscita: '.mb_substr($ex->getMessage(),0,200);}
+   }
+   auditEvent($pdo,$act.(isset($pid)?'_'.$pid:''),$success?'success':'failure');$_SESSION['plugin_runtime_notice']=$notice;header('Location: '.$back,true,303);exit;
+  }
+  if(in_array($act,['backup_drive_save','backup_drive_connect'],true)){
+   if($view!=='dashboard'||!$admin||!roleAllows(legacyBackendRole($admin),'backup.manage')){http_response_code(403);exit;}
+   require __DIR__.'/backup/fvp-drive.php';
+   fvpBackupDriveAction($pdo,$dir,$admin,$act);
+  }
+  if($act==='fcc_catalog_import'){
+   if($view!=='dashboard'||!$admin||!roleAllows(legacyBackendRole($admin),'security.manage')){http_response_code(403);exit;}
+   limitAttempt($dir);$pw=$_POST['current_password']??null;$otp=$_POST['otp']??null;$raw=$_POST['catalog_json']??null;$ok=false;$notice='Autenticazione amministratore non riuscita.';
+   $step=is_string($pw)&&strlen($pw)<=256&&is_string($otp)&&password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
+   if($step!==null){$q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()===1){try{if(!is_string($raw))throw new InvalidArgumentException('Listino mancante.');$n=fccCatalogImport($pdo,$raw);$ok=true;$notice='Importazione riuscita: '.$n.' configurazioni e '.($n*4).' rate.';}catch(InvalidArgumentException $ex){$notice=$ex->getMessage();}catch(Throwable $ex){$notice='Importazione non riuscita: formato, duplicato o permessi database. Nessun listino parziale salvato.';}}}
+   auditEvent($pdo,$act,$ok?'success':'failure');$_SESSION['fcc_notice']=['ok'=>$ok,'message'=>$notice];header('Location: ./?section=fcc',true,303);exit;
+  }
+  if($act==='fcc_password_save'){
+   if($view!=='dashboard'||!$admin||!roleAllows(legacyBackendRole($admin),'security.manage')){http_response_code(403);exit;}
+   try{fccValidatePassword($_POST['fcc_password']??null,$_POST['fcc_confirm']??null);}catch(InvalidArgumentException $ex){auditEvent($pdo,$act,'failure');$_SESSION['fcc_notice']=['ok'=>false,'message'=>$ex->getMessage()==='mismatch'?'ERRORE: le due password FCC non coincidono. Nessuna modifica effettuata.':'ERRORE: inserire una password da 12 a 256 caratteri. Nessuna modifica effettuata.'];header('Location: ./?section=fcc',true,303);exit;}
+   limitAttempt($dir);$pw=$_POST['current_password']??null;$otp=$_POST['otp']??null;
+   $step=is_string($pw)&&strlen($pw)<=256&&is_string($otp)&&password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
+   $ok=false;$notice='Autenticazione amministratore non riuscita.';
+   if($step!==null){$q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()===1){try{fccSavePassword($dir,$_POST['fcc_password']??null,$_POST['fcc_confirm']??null);$ok=true;$notice='Password FCC salvata. Le sessioni FCC precedenti sono revocate.';}catch(InvalidArgumentException $ex){$notice='Inserire una password da 12 a 256 caratteri e confermarla.';}catch(Throwable $ex){$notice='Salvataggio non riuscito: verificare archivio privato.';}}}
+   auditEvent($pdo,$act,$ok?'success':'failure');$_SESSION['fcc_notice']=['ok'=>$ok,'message'=>$notice];header('Location: ./?section=fcc',true,303);exit;
+  }
+  if(in_array($act,TPS_SECURITY_ACTIONS,true)){
+   if($view!=='dashboard'||!$admin||!roleAllows(legacyBackendRole($admin),'security.manage')){http_response_code(403);exit;}
+   limitAttempt($dir);
+   $pw=$_POST['current_password']??null;$otp=$_POST['otp']??null;
+   $step=is_string($pw)&&strlen($pw)<=256&&is_string($otp)&&password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
+   $notice='Autenticazione errata.';$ok=false;
+   if($step!==null){
+    $q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');
+    $q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);
+    if($q->rowCount()===1){try{
+      if($act==='tps_security_activate'){foreach(TpsSecurity::SERVICES as $name=>$meta){if($name!=='smtp'&&!empty($_POST['service_'.$name]))throw new DomainException('unsupported service');}}
+      if($act==='tps_security_activate'&&!in_array('sqlite',PDO::getAvailableDrivers(),true))throw new RuntimeException('sqlite missing');
+      if($act==='tps_security_activate'&&!extension_loaded('curl'))throw new RuntimeException('curl missing');
+      $notice=tpsSecurityAdminHandle(fvpTpsSecurity($dir),$act,$_POST,(string)($_SERVER['REMOTE_ADDR']??''));
+      $ok=$act!=='tps_security_activate'||str_starts_with($notice,'Verifica riuscita.');
+    }catch(Throwable $ex){error_log('FVP TPS Security action failure: '.get_class($ex));$notice=match(true){$ex instanceof DomainException=>'Selezionare solo Invii email da moduli (SMTP): gli altri servizi non sono ancora collegati.', $ex->getMessage()==='sqlite missing'=>'Attivazione non riuscita: estensione PHP pdo_sqlite assente sul server.', $ex->getMessage()==='curl missing'=>'Attivazione non riuscita: estensione PHP cURL assente sul server.', $ex instanceof PDOException=>'Attivazione non riuscita: archivio SQLite anti-riutilizzo non disponibile. Verificare permessi e driver.', $ex instanceof InvalidArgumentException=>'Chiavi o domini non validi.', default=>'Configurazione non aggiornata: verifica archivio privato e requisiti PHP.'};}}
+   }
+   auditEvent($pdo,$act,$ok?'success':'failure');$_SESSION['tps_security_notice']=$notice;header('Location: ./?section=security#tps-security',true,303);exit;
   }
   if(in_array($act,['plugin_prepare','plugin_install','plugin_remove'],true)){
    limitAttempt($dir);
@@ -131,7 +261,7 @@ try{
    $step=is_string($pw)&&strlen($pw)<=256&&is_string($otp)&&password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
    $success=false;$notice='Autenticazione errata.';
    if($step!==null){
-    $q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ?');
+    $q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ?');
     $q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher']]);
     if($q->rowCount()===1){
      try{
@@ -164,19 +294,19 @@ try{
     $url=null;$recipient=null;
     try{
      $pdo->beginTransaction();
-     $q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()!==1)throw new RuntimeException('credentials changed');
-     $q=$pdo->prepare("SELECT id,username,email FROM fvp_pending_accounts WHERE id=? AND role_id='operational_admin' FOR UPDATE");$q->execute([$id]);$account=$q->fetch(PDO::FETCH_ASSOC);if(!$account||operationalFind($pdo,$id))throw new RuntimeException('account missing or active');
+     $q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()!==1)throw new RuntimeException('credentials changed');
+     $q=$pdo->prepare("SELECT id,username,email FROM twc_pending_accounts WHERE id=? AND role_id='operational_admin' FOR UPDATE");$q->execute([$id]);$account=$q->fetch(PDO::FETCH_ASSOC);if(!$account||operationalFind($pdo,$id))throw new RuntimeException('account missing or active');
      if(in_array($act,['invite_save','invite_save_send'],true))invitationEdit($pdo,$admin,$id,['username'=>$_POST['new_username']??null,'email'=>$_POST['new_email']??null,'role'=>'operational_admin']);
-     if($act==='invite_revoke'){$q=$pdo->prepare('DELETE FROM fvp_account_invites WHERE account_id=?');$q->execute([$id]);}
+     if($act==='invite_revoke'){$q=$pdo->prepare('DELETE FROM twc_account_invites WHERE account_id=?');$q->execute([$id]);}
      if(in_array($act,['invite_send','invite_save_send'],true)){
-      $q=$pdo->prepare('SELECT email FROM fvp_pending_accounts WHERE id=?');$q->execute([$id]);$recipient=$q->fetchColumn();
+      $q=$pdo->prepare('SELECT email FROM twc_pending_accounts WHERE id=?');$q->execute([$id]);$recipient=$q->fetchColumn();
       $url=invitationIssue($pdo,$id,$recipient,$activationBase);
      }
      $pdo->commit();$message='Modifica registrata.';
      if($url!==null){
       $hash=hash('sha256',substr($url,-64));$delivery='failed';
       try{$cfg=smtpLoad($dir);if(!$cfg)throw new RuntimeException('smtp missing');smtpSendText($cfg,$recipient,'Attivazione account - Fotovoltaico Pro',"Invito personale valido 24 ore. Apri il link per attivare il tuo account:\n".$url."\nNon inoltrare questo messaggio.");$delivery='accepted';$message='Invito inviato a '.$recipient.'. Il server SMTP ha accettato il messaggio.';}catch(Throwable $ex){$message='Invio non riuscito: '.smtpSafeError($ex);}
-      $q=$pdo->prepare("UPDATE fvp_account_invites SET delivery=?,expires_at=IF(?='failed',UTC_TIMESTAMP(),expires_at) WHERE account_id=? AND token_hash=?");$q->execute([$delivery,$delivery,$id,$hash]);
+      $q=$pdo->prepare("UPDATE twc_account_invites SET delivery=?,expires_at=IF(?='failed',UTC_TIMESTAMP(),expires_at) WHERE account_id=? AND token_hash=?");$q->execute([$delivery,$delivery,$id,$hash]);
       auditEvent($pdo,$act,$delivery==='accepted'?'success':'failure');$_SESSION['invite_notice']=['success'=>$delivery==='accepted','message'=>$message];header('Location: ./?section=users',true,303);exit;
      }else{auditEvent($pdo,$act,'success');}
     }catch(Throwable $ex){if($pdo->inTransaction())$pdo->rollBack();auditEvent($pdo,$act,'failure');$message='Operazione non riuscita. Verifica dati e account.';}
@@ -187,14 +317,14 @@ try{
    if($step===null){auditEvent($pdo,'operational_provision','failure');$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
    else{
     $pdo->beginTransaction();
-    try{$q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()!==1)throw new RuntimeException('credentials changed');provisionOperational($pdo,$admin,['username'=>$_POST['new_username']??null,'email'=>$_POST['new_email']??null,'role'=>'operational_admin']);$pdo->commit();auditEvent($pdo,'operational_provision','success');$_SESSION['users_notice']='Amministratore Operativo registrato, in attesa di attivazione.';header('Location: ./?section=users',true,303);exit;}
+    try{$q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()!==1)throw new RuntimeException('credentials changed');provisionOperational($pdo,$admin,['username'=>$_POST['new_username']??null,'email'=>$_POST['new_email']??null,'role'=>'operational_admin']);$pdo->commit();auditEvent($pdo,'operational_provision','success');$_SESSION['users_notice']='Amministratore Operativo registrato, in attesa di attivazione.';header('Location: ./?section=users',true,303);exit;}
     catch(Throwable $ex){if($pdo->inTransaction())$pdo->rollBack();auditEvent($pdo,'operational_provision','failure');$message='Creazione non riuscita: controlla username, email e che non esista già un Amministratore Operativo.';}
    }
   }elseif($act==='admin_profile_save'&&$admin&&$view==='dashboard'){
    $fields=[];$valid=true;
    foreach(['first_name'=>100,'last_name'=>100,'phone'=>40] as $k=>$max){$val=$_POST[$k]??null;if(!is_string($val)||!mb_check_encoding($val,'UTF-8')||mb_strlen($val)>$max||preg_match('/[\x00-\x1f\x7f]/',$val)){$valid=false;break;}$fields[$k]=trim($val);}
    try{$nickname=nicknameInput($_POST['nickname']??'');}catch(InvalidArgumentException $ex){$valid=false;}
-   if($valid){$pdo->beginTransaction();try{$q=$pdo->prepare('INSERT INTO fvp_admin_profile (admin_id,first_name,last_name,phone,updated_at) VALUES (1,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE first_name=?,last_name=?,phone=?,updated_at=UTC_TIMESTAMP()');$q->execute([$fields['first_name'],$fields['last_name'],$fields['phone'],$fields['first_name'],$fields['last_name'],$fields['phone']]);nicknameSave($pdo,'technical',1,$nickname);$pdo->commit();}catch(Throwable $ex){if($pdo->inTransaction())$pdo->rollBack();throw $ex;}auditEvent($pdo,'admin_profile_save','success');$_SESSION['users_notice']='Anagrafica aggiornata.';header('Location: ./?section=users&edit=admin',true,303);exit;}
+   if($valid){$pdo->beginTransaction();try{$q=$pdo->prepare('INSERT INTO twc_admin_profile (admin_id,first_name,last_name,phone,updated_at) VALUES (1,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE first_name=?,last_name=?,phone=?,updated_at=UTC_TIMESTAMP()');$q->execute([$fields['first_name'],$fields['last_name'],$fields['phone'],$fields['first_name'],$fields['last_name'],$fields['phone']]);nicknameSave($pdo,'technical',1,$nickname);$pdo->commit();}catch(Throwable $ex){if($pdo->inTransaction())$pdo->rollBack();throw $ex;}auditEvent($pdo,'admin_profile_save','success');$_SESSION['users_notice']='Anagrafica aggiornata.';header('Location: ./?section=users&edit=admin',true,303);exit;}
    auditEvent($pdo,'admin_profile_save','failure');$message='Dati anagrafici non validi.';
   }elseif(in_array($act,['smtp_save','smtp_test'],true)&&$admin&&$view==='dashboard'){
    $smtpDraft=[];$smtpSent=false;$smtpOutcome=null;
@@ -218,7 +348,7 @@ try{
    if($step===null){auditEvent($pdo,'revoke_sessions','failure');$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
    else{
     $pdo->beginTransaction();
-    try{$q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()!==1)throw new RuntimeException('credentials changed');$q=$pdo->prepare('DELETE FROM fvp_security_sessions WHERE id<>?');$q->execute([$_SESSION['registry_id']]);$pdo->commit();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+    try{$q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()!==1)throw new RuntimeException('credentials changed');$q=$pdo->prepare('DELETE FROM twc_security_sessions WHERE id<>?');$q->execute([$_SESSION['registry_id']]);$pdo->commit();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     auditEvent($pdo,'revoke_sessions','success');$message='Altre sessioni revocate.';
    }
   }elseif($act==='master_cancel'&&$view==='master_proof'){
@@ -249,7 +379,7 @@ try{
    $step=$ok&&is_string($otp)?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
    if($step===null){auditEvent($pdo,'password_recovery','failure');$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
    else{
-    $q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY recovery_hashes=BINARY ? AND BINARY master_hash=BINARY ?');
+    $q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY recovery_hashes=BINARY ? AND BINARY master_hash=BINARY ?');
     $q->execute([$step,$step,$admin['password_hash'],$admin['email'],$admin['totp_cipher'],$admin['recovery_hashes'],$admin['master_hash']]);
     if($q->rowCount()!==1)throw new RuntimeException('recovery changed');
     if(!session_regenerate_id(true))throw new RuntimeException('session rotate');
@@ -282,10 +412,10 @@ try{
    if(!($reset['downloaded']??false)||($_POST['saved']??'')!=='yes'){$message='Scarica la nuova chiave e conferma il salvataggio.';}
    else{
     if(!empty($reset['password_only'])){
-     $q=$pdo->prepare('UPDATE fvp_admin SET password_hash=?,recovery_hashes=? WHERE id=1 AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY recovery_hashes=BINARY ? AND BINARY master_hash=BINARY ?');
+     $q=$pdo->prepare('UPDATE twc_admin SET password_hash=?,recovery_hashes=? WHERE id=1 AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY recovery_hashes=BINARY ? AND BINARY master_hash=BINARY ?');
      $q->execute([$reset['password_hash'],json_encode([password_hash($reset['key'],PASSWORD_ARGON2ID)],JSON_THROW_ON_ERROR),$admin['password_hash'],$admin['email'],$admin['totp_cipher'],$admin['recovery_hashes'],$admin['master_hash']]);
     }else{
-    $q=$pdo->prepare('UPDATE fvp_admin SET password_hash=?,totp_cipher=?,last_step=?,recovery_hashes=?,master_hash=? WHERE id=1 AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY recovery_hashes=BINARY ? AND BINARY master_hash=BINARY ?');
+    $q=$pdo->prepare('UPDATE twc_admin SET password_hash=?,totp_cipher=?,last_step=?,recovery_hashes=?,master_hash=? WHERE id=1 AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY recovery_hashes=BINARY ? AND BINARY master_hash=BINARY ?');
     $q->execute([$reset['password_hash']??$admin['password_hash'],seal(hex2bin($reset['secret']),keyRead($dir)),$reset['step'],json_encode([password_hash($reset['key'],PASSWORD_ARGON2ID)],JSON_THROW_ON_ERROR),!empty($reset['master_mode'])?password_hash($reset['master'],PASSWORD_ARGON2ID):$admin['master_hash'],$admin['password_hash'],$admin['email'],$admin['totp_cipher'],$admin['recovery_hashes'],$admin['master_hash']]);}
     if($q->rowCount()!==1)throw new RuntimeException('recovery changed');
     auditEvent($pdo,!empty($reset['password_only'])?'password_recovery':(!empty($reset['master_mode'])?'master_recovery':'recovery'),'success');$_SESSION=[];if(!session_regenerate_id(true))throw new RuntimeException('session rotate');
@@ -299,7 +429,7 @@ try{
    $step=is_string($pw)&&strlen($pw)<=256&&is_string($otp)&&password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),$otp,(int)$admin['last_step']):null;
    if($step===null){$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
    else{
-    $q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');
+    $q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');
     $q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);
     if($q->rowCount()!==1)throw new RuntimeException('mfa changed');
     $_SESSION['mfa_pending']=['secret'=>bin2hex(random_bytes(20)),'until'=>time()+600,'fingerprint'=>authFingerprint($admin)];
@@ -312,7 +442,7 @@ try{
     $secret=hex2bin($pendingMfa['secret']);$step=is_string($otp)?otpStep($secret,$otp):null;
     if($step===null){$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
     else{
-     $q=$pdo->prepare('UPDATE fvp_admin SET totp_cipher=?,last_step=? WHERE id=1 AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');
+     $q=$pdo->prepare('UPDATE twc_admin SET totp_cipher=?,last_step=? WHERE id=1 AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');
      $q->execute([seal($secret,keyRead($dir)),$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);
      if($q->rowCount()!==1)throw new RuntimeException('mfa changed');
      auditEvent($pdo,'mfa_change','success');$_SESSION=[];if(!session_regenerate_id(true))throw new RuntimeException('session rotate');
@@ -329,7 +459,7 @@ try{
    else{
     $hash=$act==='change_password'?password_hash($new,PASSWORD_ARGON2ID):$admin['password_hash'];
     $nextEmail=$act==='change_email'?$email:$admin['email'];
-    $q=$pdo->prepare('UPDATE fvp_admin SET password_hash=?,email=?,last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ?');
+    $q=$pdo->prepare('UPDATE twc_admin SET password_hash=?,email=?,last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY email=BINARY ? AND BINARY totp_cipher=BINARY ?');
     $q->execute([$hash,$nextEmail,$step,$step,$admin['password_hash'],$admin['email'],$admin['totp_cipher']]);
     if($q->rowCount()!==1)throw new RuntimeException('profile changed');
     auditEvent($pdo,$act,'success');$_SESSION=[];if(!session_regenerate_id(true))throw new RuntimeException('session rotate');
@@ -340,7 +470,7 @@ try{
    $pw=(string)($_POST['password']??'');
    $step=password_verify($pw,$admin['password_hash'])?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),(string)($_POST['otp']??''),(int)$admin['last_step']):null;
    if($step!==null){
-    $q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY recovery_hashes=BINARY ?');
+    $q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY recovery_hashes=BINARY ?');
     $q->execute([$step,$step,$admin['recovery_hashes']]);
     if($q->rowCount()===1){
      $_SESSION['recovery_pending']=['key'=>bin2hex(random_bytes(32)),'master'=>'','expected'=>$admin['recovery_hashes'],'until'=>time()+600,'downloaded'=>false,'new'=>false];$view='recovery';
@@ -354,7 +484,7 @@ try{
    else{
     if(!$pending['new']){
      $newHashes=json_encode([password_hash($pending['key'],PASSWORD_ARGON2ID)],JSON_THROW_ON_ERROR);
-     $q=$pdo->prepare('UPDATE fvp_admin SET recovery_hashes=? WHERE id=1 AND BINARY recovery_hashes=BINARY ?');
+     $q=$pdo->prepare('UPDATE twc_admin SET recovery_hashes=? WHERE id=1 AND BINARY recovery_hashes=BINARY ?');
      $q->execute([$newHashes,$pending['expected']]);
      if($q->rowCount()!==1)throw new RuntimeException('recovery changed');
     }
@@ -364,35 +494,35 @@ try{
    session_regenerate_id(true);$_SESSION['enroll']=bin2hex(random_bytes(20));$_SESSION['enroll_until']=time()+600;$_SESSION['token_digest']=hash('sha256',(string)$_POST['token']);$view='enroll';
   }elseif($act==='enroll'&&!$admin&&$view==='enroll'){
    $user=(string)($_POST['username']??'');$email=(string)($_POST['email']??'');$pw=(string)($_POST['password']??'');$secret=hex2bin($_SESSION['enroll']);$step=otpStep($secret,(string)($_POST['otp']??''));
-   $p=$dir.'/activation.token';$token=is_file($p)&&validPrivate($p,0600)?trim(file_get_contents($p)):'';
-   if(!tokenValid($dir,$token)||!hash_equals($_SESSION['token_digest'],hash('sha256',$token))||!preg_match('/^[A-Za-z0-9_.-]{3,64}$/D',$user)||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($pw)<15||strlen($pw)>256||$pw!==($_POST['confirm']??null)||$step===null){$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
+   $p=$dir.'/activation.token';$digest=activationDigest($dir);
+   if($digest===null||!hash_equals((string)$_SESSION['token_digest'],$digest)||!preg_match('/^[A-Za-z0-9_.-]{3,64}$/D',$user)||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254||mb_strlen($pw)<15||strlen($pw)>256||$pw!==($_POST['confirm']??null)||$step===null){$_SESSION['auth_error']=true;$message='Autenticazione errata.';}
    else{
     $lock=fopen($dir.'/activation.lock','c+');if(!$lock||!flock($lock,LOCK_EX))throw new RuntimeException('lock');
     try{
-     if($pdo->query('SELECT COUNT(*) FROM fvp_admin')->fetchColumn()!=0||!tokenValid($dir,$token))throw new RuntimeException('used');
+     if($pdo->query('SELECT COUNT(*) FROM twc_admin')->fetchColumn()!=0||activationDigest($dir)!==$digest)throw new RuntimeException('used');
      $path=$dir.'/app.key';if(!is_file($path)){$fp=fopen($path,'xb');if(!$fp)throw new RuntimeException('key');try{if(fwrite($fp,random_bytes(32))!==32)throw new RuntimeException('key');}finally{fclose($fp);}chmod($path,0600);}
      $key=keyRead($dir);$code=bin2hex(random_bytes(32));$hashes=[password_hash($code,PASSWORD_ARGON2ID)];$encodedHashes=json_encode($hashes,JSON_THROW_ON_ERROR);
      $master=bin2hex(random_bytes(32));
-     $q=$pdo->prepare('INSERT INTO fvp_admin (id,username,email,password_hash,totp_cipher,last_step,recovery_hashes,master_hash) VALUES (1,?,?,?,?,?,?,?)');
+     $q=$pdo->prepare('INSERT INTO twc_admin (id,username,email,password_hash,totp_cipher,last_step,recovery_hashes,master_hash) VALUES (1,?,?,?,?,?,?,?)');
      $q->execute([$user,$email,password_hash($pw,PASSWORD_ARGON2ID),seal($secret,$key),$step,$encodedHashes,password_hash($master,PASSWORD_ARGON2ID)]);
-     @unlink($p);$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));$_SESSION['started']=time();$_SESSION['seen']=time();$_SESSION['auth']=true;$fresh=$pdo->query('SELECT * FROM fvp_admin WHERE id=1')->fetch(PDO::FETCH_ASSOC);$_SESSION['auth_fingerprint']=authFingerprint($fresh);registerSession($pdo,$fresh);auditEvent($pdo,'enrollment','success');$_SESSION['recovery_pending']=['key'=>$code,'master'=>$master,'expected'=>$encodedHashes,'until'=>time()+600,'downloaded'=>false,'new'=>true];$view='recovery';$pending=$_SESSION['recovery_pending'];
+     @unlink($p);$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));$_SESSION['started']=time();$_SESSION['seen']=time();$_SESSION['auth']=true;$fresh=$pdo->query('SELECT * FROM twc_admin WHERE id=1')->fetch(PDO::FETCH_ASSOC);$_SESSION['auth_fingerprint']=authFingerprint($fresh);registerSession($pdo,$fresh);auditEvent($pdo,'enrollment','success');$_SESSION['recovery_pending']=['key'=>$code,'master'=>$master,'expected'=>$encodedHashes,'until'=>time()+600,'downloaded'=>false,'new'=>true];$view='recovery';$pending=$_SESSION['recovery_pending'];
     }finally{flock($lock,LOCK_UN);fclose($lock);}
    }
   }elseif($act==='login'&&$admin&&$view==='login'){
    $pw=(string)($_POST['password']??'');$user=(string)($_POST['username']??'');$ok=password_verify($pw,$admin['password_hash'])&&hash_equals($admin['username'],$user);
    $step=$ok?otpStep(unseal($admin['totp_cipher'],keyRead($dir)),(string)($_POST['otp']??''),(int)$admin['last_step']):null;
-   if($step!==null){$q=$pdo->prepare('UPDATE fvp_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()===1){$_SESSION=[];session_regenerate_id(true);$_SESSION=['auth'=>true,'auth_fingerprint'=>authFingerprint($admin),'csrf'=>bin2hex(random_bytes(32)),'started'=>time(),'seen'=>time()];registerSession($pdo,$admin);auditEvent($pdo,'login','success');header('Location: ./',true,303);exit;}}
+   if($step!==null){$q=$pdo->prepare('UPDATE twc_admin SET last_step=? WHERE id=1 AND last_step<? AND BINARY password_hash=BINARY ? AND BINARY totp_cipher=BINARY ? AND BINARY email=BINARY ?');$q->execute([$step,$step,$admin['password_hash'],$admin['totp_cipher'],$admin['email']]);if($q->rowCount()===1){$_SESSION=[];session_regenerate_id(true);$_SESSION=['auth'=>true,'auth_fingerprint'=>authFingerprint($admin),'csrf'=>bin2hex(random_bytes(32)),'started'=>time(),'seen'=>time()];registerSession($pdo,$admin);auditEvent($pdo,'login','success');header('Location: ./',true,303);exit;}}
    auditEvent($pdo,'login','failure');$_SESSION['auth_error']=true;$message='Autenticazione errata.';
   }else{$message='Richiesta non valida o attivazione scaduta.';}
  }
 }catch(Throwable $ex){$view='unavailable';http_response_code(503);error_log('FVP backend startup/operation failure: '.get_class($ex).' code '.preg_replace('/[^A-Za-z0-9]/','',(string)$ex->getCode()));$message='Servizio temporaneamente non disponibile. Non ripetere la configurazione iniziale.';}
 if($view==='login'&&isset($_SESSION['activation_error'])){$message=$_SESSION['activation_error'];unset($_SESSION['activation_error']);}
 if($view==='login'&&($_SESSION['profile_notice']??false)){unset($_SESSION['profile_notice']);$message='Profilo aggiornato. Accedi nuovamente con le credenziali attuali.';}
-if($view==='dashboard'){$backendRole=legacyBackendRole($admin);$requestedSection=$_GET['section']??'home';if(!is_string($requestedSection)||($permission=backendSectionPermission($requestedSection))===null||!roleAllows($backendRole,$permission)){http_response_code(403);exit('Sezione non autorizzata.');}if(isset($_SESSION['mfa_pending'])&&($_SESSION['mfa_pending']['until']??0)<time())unset($_SESSION['mfa_pending']);$adminProfile=[];$pendingAccounts=[];if(in_array($_GET['section']??null,['users','profile'],true)){$pendingAccounts=$pdo->query('SELECT p.id,p.username,p.email,p.role_id,p.created_at,i.issued_at,i.expires_at,i.delivery,i.recipient,a.activated_at,COALESCE(s.status,\'active\') status FROM fvp_pending_accounts p LEFT JOIN fvp_account_invites i ON i.account_id=p.id LEFT JOIN fvp_operational_auth a ON a.account_id=p.id LEFT JOIN fvp_staff_state s ON s.account_id=p.id ORDER BY p.id')->fetchAll(PDO::FETCH_ASSOC);$adminProfile=$pdo->query('SELECT first_name,last_name,phone,updated_at FROM fvp_admin_profile WHERE admin_id=1')->fetch(PDO::FETCH_ASSOC)?:[];if(isset($_SESSION['users_notice'])){$message=$_SESSION['users_notice'];unset($_SESSION['users_notice']);}}$smtpPublic=null;$smtpError=false;if(isset($act)&&in_array($act,['smtp_save','smtp_test'],true))$_GET['section']='smtp';if(($_GET['section']??null)==='smtp'){if(isset($_SESSION['smtp_outcome'])){$smtpOutcome=$_SESSION['smtp_outcome'];unset($_SESSION['smtp_outcome']);}try{$smtpPublic=smtpLoad($dir);if($smtpPublic!==null)unset($smtpPublic['password']);}catch(Throwable $ex){$smtpError=true;}}$pluginRows=[];$pluginNotice=null;$pluginStorageReady=false;$pluginSigningReady=false;if(($_GET['section']??null)==='plugins'){
+if($view==='dashboard'){$backendRole=legacyBackendRole($admin);$requestedSection=$_GET['section']??'home';if(!backendSectionAllowed($backendRole,$requestedSection,$twcRuntime)){http_response_code(403);exit('Sezione non autorizzata.');}if(isset($_SESSION['mfa_pending'])&&($_SESSION['mfa_pending']['until']??0)<time())unset($_SESSION['mfa_pending']);$adminProfile=[];$pendingAccounts=[];if(in_array($_GET['section']??null,['users','profile'],true)){$pendingAccounts=$pdo->query('SELECT p.id,p.username,p.email,p.role_id,p.created_at,i.issued_at,i.expires_at,i.delivery,i.recipient,a.activated_at,COALESCE(s.status,\'active\') status FROM twc_pending_accounts p LEFT JOIN twc_account_invites i ON i.account_id=p.id LEFT JOIN twc_operational_auth a ON a.account_id=p.id LEFT JOIN twc_staff_state s ON s.account_id=p.id ORDER BY p.id')->fetchAll(PDO::FETCH_ASSOC);$adminProfile=$pdo->query('SELECT first_name,last_name,phone,updated_at FROM twc_admin_profile WHERE admin_id=1')->fetch(PDO::FETCH_ASSOC)?:[];if(isset($_SESSION['users_notice'])){$message=$_SESSION['users_notice'];unset($_SESSION['users_notice']);}}$smtpPublic=null;$smtpError=false;if(isset($act)&&in_array($act,['smtp_save','smtp_test'],true))$_GET['section']='smtp';if(($_GET['section']??null)==='smtp'){if(isset($_SESSION['smtp_outcome'])){$smtpOutcome=$_SESSION['smtp_outcome'];unset($_SESSION['smtp_outcome']);}try{$smtpPublic=smtpLoad($dir);if($smtpPublic!==null)unset($smtpPublic['password']);}catch(Throwable $ex){$smtpError=true;}}$pluginRows=[];$pluginNotice=null;$pluginStorageReady=false;$pluginSigningReady=false;if(($_GET['section']??null)==='plugins'){
  $pluginStorageReady=is_dir($dir.'/plugins');$pluginSigningReady=is_file($dir.'/plugins-signing-public.key');
  if(isset($_SESSION['plugin_notice'])){$pluginNotice=$_SESSION['plugin_notice'];unset($_SESSION['plugin_notice']);}
  if($pluginStorageReady)try{$pluginRows=twcPluginList($dir.'/plugins');}catch(Throwable $ex){$pluginNotice='Archivio plugin non disponibile: verifica permessi e struttura.';}
- }$securityEvents=[];$activeSessions=[];if(($_GET['section']??null)==='security'){$securityEvents=$pdo->query('SELECT created_at,event,outcome FROM fvp_security_audit ORDER BY id DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC);$q=$pdo->prepare('SELECT id,created_at,last_seen FROM fvp_security_sessions WHERE fingerprint=? ORDER BY last_seen DESC');$q->execute([authFingerprint($admin)]);$activeSessions=$q->fetchAll(PDO::FETCH_ASSOC);}require __DIR__.'/dashboard-view.php';exit;}
+ }$securityEvents=[];$activeSessions=[];if(($_GET['section']??null)==='security'){$tpsSecurity=null;try{$tpsSecurity=fvpTpsSecurity($dir);$tpsSecurity->config();if($tpsSecurity->ready())header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self' https://challenges.cloudflare.com; img-src 'self'; frame-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");}catch(Throwable $ex){$tpsSecurity=null;}$securityEvents=$pdo->query('SELECT created_at,event,outcome FROM twc_security_audit ORDER BY id DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC);$q=$pdo->prepare('SELECT id,created_at,last_seen FROM twc_security_sessions WHERE fingerprint=? ORDER BY last_seen DESC');$q->execute([authFingerprint($admin)]);$activeSessions=$q->fetchAll(PDO::FETCH_ASSOC);}require __DIR__.'/dashboard-view.php';exit;}
 ?>
 <!doctype html><html lang="<?=webCoreLanguage()?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Backend | Fotovoltaico Pro</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="./backend.css"><link rel="stylesheet" href="./responsive-v1.css"><?php if(in_array($view,['enroll','reset_mfa'],true)):?><script defer src="./totp-qr-v1.js"></script><?php endif;?><link rel="stylesheet" href="./auth-feedback-v1.css"><script defer src="./auth-feedback-v1.js"></script></head><body><main><article><?php authErrorDialog();?><img src="/favicon.svg" width="80" height="80" alt=""><p class="eyebrow">FOTOVOLTAICO PRO · CONTROL PANEL</p><h1><?=te(match($view){'token'=>'Attivazione amministratore','enroll'=>'Crea amministratore','rotate'=>'Aggiornamento Recovery Key','recovery'=>'Chiavi di recupero','master_proof'=>'Recupero straordinario','reset_mfa'=>'Recupero: nuovo Authenticator','reset_save'=>'Salva nuova Recovery Key','login'=>'Accesso riservato','dashboard'=>'Dashboard','unavailable'=>'Servizio non disponibile',default=>'Prima configurazione'})?></h1>
 <?php if($message!==''):?><p class="status"><?=te($message)?></p><?php endif;?>

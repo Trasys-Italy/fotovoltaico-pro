@@ -1,0 +1,100 @@
+name: Release the operational SEO corrections
+on:
+  push:
+    branches: [feature/fvp-twc-cutover]
+    paths: ['.github/workflows/fvp-seo-live-fix.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fvp-live-seo
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Release verified operational SEO fix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, mbstring, pdo_sqlite, sodium
+      - name: Verify the SEO plugin
+        run: |
+          find tps/plugins/tps-seo-manager -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tps/plugins/tps-seo-manager/tests/PluginTest.php
+          php tests/plugin-dashboard.php
+      - name: Install the SEO files and verify their manifest
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PRODUCTION_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PRODUCTION_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import ssl
+          from ftplib import FTP_TLS
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          host = os.environ['FTP_SERVER']
+          username = os.environ['FTP_USERNAME']
+          if (host, username) != ('ns800.seeoux.com', 'deploy-production@fotovoltaicopro.it'):
+              raise SystemExit('Unexpected production FTPS destination')
+          manifest_name = '.twc-files.json'
+          files = ('src/Manager.php', 'src/Ui.php', 'src/panels.php')
+          source = Path('tps/plugins/tps-seo-manager')
+          digest = lambda data: hashlib.sha256(data).hexdigest()
+          with FTP_TLS(context=ssl.create_default_context(), timeout=40) as ftp:
+              ftp.connect(host)
+              ftp.login(username, os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              ftp.cwd('backend/plugins/tps-seo-manager')
+
+              def read(path):
+                  data = io.BytesIO()
+                  ftp.retrbinary('RETR ' + path, data.write)
+                  return data.getvalue()
+
+              def replace(path, data):
+                  temp = path + '.seo-' + os.environ['GITHUB_RUN_ID'] + '.tmp'
+                  ftp.storbinary('STOR ' + temp, io.BytesIO(data))
+                  if read(temp) != data:
+                      raise RuntimeError('FTPS readback mismatch for ' + path)
+                  ftp.rename(temp, path)
+
+              backup = {path: read(path) for path in (*files, manifest_name)}
+              manifest = json.loads(backup[manifest_name])
+              changes = {path: (source / path).read_bytes() for path in files}
+              for path in files:
+                  if manifest['files'].get(path) != digest(backup[path]):
+                      raise RuntimeError('Production manifest mismatch for ' + path)
+                  manifest['files'][path] = digest(changes[path])
+              if b'Siti che linkano uPakk' not in backup['src/panels.php'] and backup['src/panels.php'] != changes['src/panels.php']:
+                  raise RuntimeError('Unexpected live SEO panel version')
+
+              changes[manifest_name] = json.dumps(manifest, sort_keys=True).encode()
+              touched = []
+              try:
+                  for path, data in changes.items():
+                      if data != backup[path]:
+                          touched.append(path)
+                          replace(path, data)
+                  for path, data in changes.items():
+                      if read(path) != data:
+                          raise RuntimeError('Live FTPS verification failed for ' + path)
+                  with urlopen('https://fotovoltaicopro.it/backend/', timeout=20) as response:
+                      if response.status != 200:
+                          raise RuntimeError('Unexpected backend HTTP status')
+              except Exception:
+                  for path in touched:
+                      try:
+                          replace(path, backup[path])
+                      except Exception:
+                          print('::error::Rollback failed for ' + path)
+                  raise
+          print('Production SEO files and manifest verified over FTPS.')
+          PY

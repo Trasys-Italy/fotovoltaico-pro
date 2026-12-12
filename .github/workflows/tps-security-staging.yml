@@ -1,0 +1,52 @@
+name: TPS Security 1.0.1 staging adapter
+on:
+  push:
+    branches: [feature/fcc-commercial-v01]
+    paths: ['.github/workflows/tps-security-staging.yml']
+permissions:
+  contents: read
+concurrency:
+  group: staging-homepage
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php -l backend/index.php
+          php -l backend/dashboard-view.php
+          php -l backend/rbac-core.php
+          php backend/plugins/tps-security/tests/TpsSecurityTest.php
+          php tests/tps-security-fvp-adapter.php
+      - name: Protected staging deployment
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_STAGING_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_STAGING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "$FTP_SERVER" = ns800.seeoux.com
+          test -n "$FTP_USERNAME" && test -n "$FTP_PASSWORD"
+          base="ftp://$FTP_SERVER:21/backend/"
+          ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 90 --user "$FTP_USERNAME:$FTP_PASSWORD")
+          backup=$(mktemp -d)
+          chmod 700 "$backup"
+          files="index.php dashboard-view.php rbac-core.php"
+          changed=0
+          rollback(){ rc=$?; if [ "$rc" -ne 0 ] && [ "$changed" = 1 ]; then for f in $files; do "${ftp[@]}" --upload-file "$backup/$f" "$base$f" || true; done; fi; rm -rf "$backup"; }
+          trap rollback EXIT
+          test "$(curl -sS -o /dev/null -w '%{http_code}' https://staging.fotovoltaicopro.it/backend/)" = 401
+          for f in $files; do "${ftp[@]}" --output "$backup/$f" "$base$f"; test -s "$backup/$f"; done
+          for f in .htaccess twc-plugin.json src/TpsSecurity.php src/admin.php src/admin-view.php src/plugin.php; do
+            "${ftp[@]}" --ftp-create-dirs --upload-file "backend/plugins/tps-security/$f" "${base}plugins/tps-security/$f"
+            "${ftp[@]}" --output "$backup/verify" "${base}plugins/tps-security/$f"
+            cmp "backend/plugins/tps-security/$f" "$backup/verify"
+          done
+          changed=1
+          for f in rbac-core.php dashboard-view.php index.php; do
+            "${ftp[@]}" --upload-file "backend/$f" "$base$f"
+            "${ftp[@]}" --output "$backup/verify" "$base$f"
+            cmp "backend/$f" "$backup/verify"
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' https://staging.fotovoltaicopro.it/backend/)" = 401

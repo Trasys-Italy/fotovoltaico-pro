@@ -1,0 +1,2 @@
+# TPS Security adoption
+Master edomea/upakk @ 1a187655ddacbc4a71c69d13a046569dcc56c07b, version 1.0.1, files unchanged. FVP adapter supports SMTP only; unsupported service controls disabled locally; server rejects tampered selections. Explicit PHP driver diagnostics and redirect to plugin notice. Existing encrypted keys and staging authentication preserved. No production deploy. Real Cloudflare verification requires administrator action.

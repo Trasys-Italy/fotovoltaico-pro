@@ -1,0 +1,2 @@
+# FCC 0.3.29 — UX responsive
+Base dbb1bcb4ce9d9b4cb60c00db774e18971981e1bf. Guided eight-step workflow, progress and accessible back navigation, touch targets, inline guidance, visible validation, responsive comparison tables and delivery actions. No local storage of customer data. Calculation engine unchanged. SMTP report version kept synchronized. Browser checks at 320, 375, 390, 768, 1024, 1440 CSS pixels; real-device and assisted usability testing remain required. Staging only.

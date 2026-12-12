@@ -1,0 +1,134 @@
+name: TPS public theme and editorial staging
+on:
+  push:
+    branches: [feature/fvp-tps-public-20261204]
+    paths:
+      - '.github/workflows/fvp-tps-public-preview.yml'
+      - 'src/components/TpsGeoRoof.astro'
+      - 'src/pages/configuratore/index.astro'
+      - 'src/pages/fcc/index.astro'
+      - 'src/pages/privacy.astro'
+      - 'src/lib/tps-geo-*.mjs'
+      - 'scripts/tps-geo-build.mjs'
+      - 'package.json'
+      - 'backend/index.php'
+      - 'scripts/fcc-package-template.mjs'
+      - 'tests/tps-geo*.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: staging-homepage
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch pinned TPS master theme
+        run: |
+          git clone --no-checkout https://github.com/edomea/upakk.git "$RUNNER_TEMP/tps-master"
+          git -C "$RUNNER_TEMP/tps-master" checkout --detach 072810f17ae3cd55452aab52b6fc4d7deda45e92
+          mkdir -p .tps-master
+          cp -a "$RUNNER_TEMP/tps-master/tps/themes/tps-base" .tps-master/theme
+          node -e "const p=require('./package.json');p.dependencies['@edomea/tps-theme']='file:.tps-master/theme';require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+        env:
+          PUBLIC_DEPLOY_ENV: staging
+          PUBLIC_TPS_GEO_PILOT: "true"
+      - run: node scripts/tps-geo-build.mjs && node tests/fcc.mjs && node tests/tps-geo.mjs
+      - name: Package the protected FCC template
+        run: |
+          node scripts/fcc-package-template.mjs
+          php -l dist/fcc/fcc-app.inc.php
+          php -l backend/index.php
+          php tests/login-render.php
+          php tests/recovery-key.php
+          php tests/activation-digest.php
+      - name: Validate public pages
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const home=fs.readFileSync('dist/index.html','utf8');
+          assert(home.includes('/fcc/index.php'));assert(home.includes('noindex,nofollow'));assert(home.includes('up-header'));
+          for(const slug of ["come-funziona-il-fotovoltaico","risparmio-e-autoconsumo","scegliere-impianto","ambiente-e-decarbonizzazione","incentivi-e-investimenti","aspetti-tecnici-e-realizzazione","carbon-footprint-esg","analisi-economica"]){assert(home.includes('/blog/'+slug+'/'));const html=fs.readFileSync('dist/blog/'+slug+'/index.html','utf8');assert(html.includes('Article'));assert(html.includes('noindex,nofollow'));assert(html.includes('/foto/'));}
+          const publicHtml=fs.readFileSync('dist/configuratore/index.html','utf8');assert(publicHtml.includes('data-tps-geo'));assert(publicHtml.includes('/fcc/index.php'));assert(publicHtml.includes('saving-form'));assert(!publicHtml.includes('catalog-v1.php'));assert(!publicHtml.includes('name="plantCost"'));assert(!fs.readFileSync('dist/sitemap.xml','utf8').includes('/fcc/'));
+          NODE
+      - name: Responsive public site browser check
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install chromium --with-deps
+          python3 -m http.server 8765 --directory dist >/tmp/fvp-public-http.log 2>&1 &
+          pid=$!; trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright';import assert from 'node:assert/strict';
+          const browser=await chromium.launch();try{const page=await browser.newPage();for(const width of [320,390,768,1024,1440]){await page.setViewportSize({width,height:800});for(const path of ['/','/blog/','/blog/come-funziona-il-fotovoltaico/','/configuratore/']){await page.goto('http://127.0.0.1:8765'+path);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' overflow '+width);}}await page.goto('http://127.0.0.1:8765/');assert.equal(await page.locator('.cards article a.read-guide').count(),8);await page.goto('http://127.0.0.1:8765/configuratore/');const external=[];page.on('request',req=>{if(/catalog-v1|solar-fsg|comuni-protected|send-proposal/.test(req.url()))external.push(req.url());});for(const [k,v] of Object.entries({f1:'65000',f2:'35000',f3:'20000',billF1:'5000',billF2:'3000',billF3:'2000',billTotal:'3050'}))await page.locator('[name='+k+']').fill(v);await page.locator('#public-next').click();await page.locator('[name=area]').fill('600');await page.locator('#public-next').click();await page.locator('#public-calculate').click();await page.locator('#public-results').waitFor({state:'visible'});assert.equal(await page.locator('#public-scenarios article').count(),2);assert.deepEqual(external,[]);assert.equal(await page.locator('[name=plantCost],[name=purchase],[name=rentalMonthly]').count(),0);}finally{await browser.close();}
+          NODE
+          node tests/tps-geo-browser.mjs
+      - name: Deploy public routes and protected FCC template
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_STAGING_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_STAGING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "$FTP_SERVER" = ns800.seeoux.com
+          test -n "$FTP_USERNAME" && test -n "$FTP_PASSWORD"
+          ftp=(curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs --connect-timeout 20 --max-time 90 --user "$FTP_USERNAME:$FTP_PASSWORD")
+          base="ftp://$FTP_SERVER:21/"
+          backup=$(mktemp -d); chmod 700 "$backup"
+          changed=0
+          : > "$backup/existing"
+          : > "$backup/created"
+          rollback(){ rc=$?; if [ "$rc" -ne 0 ] && [ "$changed" = 1 ]; then
+            while IFS= read -r f; do echo "Restore $f"; "${ftp[@]}" --upload-file "$backup/$f" "$base$f" || true; done < "$backup/existing"
+            while IFS= read -r f; do echo "Remove new $f"; "${ftp[@]}" --quote "DELE /$f" --output /dev/null "$base" || true; done < "$backup/created"
+          fi; rm -rf "$backup"; }
+          trap rollback EXIT
+          for path in / /backend/ /fcc/; do test "$(curl -sS --retry 2 --max-time 30 -o /dev/null -w '%{http_code}' "https://staging.fotovoltaicopro.it$path")" = 401; done
+          # The backend entry point stays on staging and requires its existing private runtime.
+          mkdir -p dist/backend
+          cp backend/index.php dist/backend/index.php
+          files=(brand/fvp-logo.svg tps-avviso.js privacy/index.html blog/index.html blog/come-funziona-il-fotovoltaico/index.html blog/risparmio-e-autoconsumo/index.html blog/scegliere-impianto/index.html blog/ambiente-e-decarbonizzazione/index.html blog/incentivi-e-investimenti/index.html blog/aspetti-tecnici-e-realizzazione/index.html blog/carbon-footprint-esg/index.html blog/analisi-economica/index.html)
+          if [ -d dist/_astro ]; then while IFS= read -r f; do files+=("${f#dist/}"); done < <(find dist/_astro -type f); fi
+          while IFS= read -r f; do files+=("${f#dist/}"); done < <(find dist/tps-geo -type f)
+          files+=(configuratore/index.html robots.txt sitemap.xml index.html fcc/fcc-app.inc.php backend/index.php)
+          changed_files=()
+          for f in "${files[@]}"; do
+            test -s "dist/$f"
+            echo "Backup check: $f"
+            mkdir -p "$backup/$(dirname "$f")"
+            if "${ftp[@]}" --output "$backup/$f" "$base$f"; then
+              if [ "$f" = backend/index.php ] && ! cmp -s "dist/$f" "$backup/$f"; then
+                actual=$(sha256sum "$backup/$f" | cut -d' ' -f1)
+                test "$actual" = "e08aea4a420890416f59152f2b08fd2acacc403fa59fdcdfff1844b7743a9c3c" || { echo "::error::Existing staging backend differs from the baseline; no files uploaded"; exit 1; }
+              fi
+              if [ "$f" = fcc/fcc-app.inc.php ]; then grep -q 'FCC 0.3.33' "$backup/$f"; fi
+              if cmp -s "dist/$f" "$backup/$f"; then continue; fi
+              echo "$f" >> "$backup/existing"
+            else
+              rc=$?
+              if [ "$rc" != 78 ] || [ "$f" = fcc/fcc-app.inc.php ] || [ "$f" = backend/index.php ]; then exit "$rc"; fi
+              echo "New public file: $f"
+              echo "$f" >> "$backup/created"
+            fi
+            changed_files+=("$f")
+          done
+          changed=1
+          for f in "${changed_files[@]}"; do
+            echo "Upload and verify: $f"
+            "${ftp[@]}" --upload-file "dist/$f" "$base$f"
+            "${ftp[@]}" --output "$backup/verify" "$base$f"
+            cmp "dist/$f" "$backup/verify"
+          done
+          for path in / /blog/ /configuratore/ /fcc/ /backend/; do test "$(curl -sS --retry 2 --max-time 30 -o /dev/null -w '%{http_code}' "https://staging.fotovoltaicopro.it$path")" = 401; done
+          case "$(curl -sS --retry 2 --max-time 30 -o /dev/null -w '%{http_code}' 'https://staging.fotovoltaicopro.it/fcc/fcc-app.inc.php')" in
+            401|403) ;;
+            *) exit 1 ;;
+          esac
+          echo 'Public routes and protected FCC template deployed.'

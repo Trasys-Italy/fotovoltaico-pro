@@ -1,0 +1,6 @@
+# FCC: force the PHP gate; never serve the compiled HTML directly.
+DirectoryIndex disabled
+DirectoryIndex index.php
+<FilesMatch "^(index\.html|fcc-app\.inc\.php|comuni-fsg-v1\.json|comuni-license-v1\.txt)$">
+    Require all denied
+</FilesMatch>

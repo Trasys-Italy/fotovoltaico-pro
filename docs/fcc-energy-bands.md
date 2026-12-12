@@ -1,0 +1,2 @@
+# FCC — fasce di consumo
+Descrizioni F1/F2/F3 conformi al glossario ARERA: https://www.arera.it/bolletta/glossario-dei-termini/dettaglio/fasce-orarie . Verificato 2026-12-01. Solo testi di assistenza, nessun cambio formule o dati.

@@ -1,0 +1,98 @@
+name: Build the isolated FVP validation site
+on:
+  push:
+    branches: [feature/fvp-twc-cutover]
+    paths: ['.github/workflows/fvp-validation-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sodium, mbstring, pdo_mysql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pinned public master theme
+        run: |
+          git clone --no-checkout https://github.com/edomea/upakk.git "$RUNNER_TEMP/tps-master"
+          git -C "$RUNNER_TEMP/tps-master" checkout --detach 3158cf658d1e5f4f1b9cc21dbb043f41d872c09b
+          mkdir -p .tps-master
+          cp -a "$RUNNER_TEMP/tps-master/tps/themes/tps-base" .tps-master/theme
+          node -e "const p=require('./package.json');p.dependencies['@edomea/tps-theme']='file:.tps-master/theme';require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
+      - run: npm install --no-audit --no-fund
+      - name: Lint and regression
+        run: |
+          find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/rbac.php
+          php tests/operational-auth.php
+          php tests/fcc-access.php
+          php tests/fcc-environments.php
+          node tests/fcc.mjs
+      - name: Generate and verify editorial seed
+        run: |
+          node scripts/content-export-md.mjs --out /tmp/content-seed.json
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const x=JSON.parse(fs.readFileSync('/tmp/content-seed.json')); assert.equal(x.collections.blog.length,9); assert.equal(x.collections.pages.length,0); assert.equal(x.collections.translations.length,0); assert(x.collections.blog.every(e=>e.data.title&&e.body&&e.source_hash));"
+          php -r 'require "backend/content/content-core.php"; TpsContentStore::checkExport(json_decode(file_get_contents("/tmp/content-seed.json"),true,64,JSON_THROW_ON_ERROR));'
+      - name: Build and verify public routes
+        env:
+          PUBLIC_DEPLOY_ENV: staging
+          PUBLIC_TPS_GEO_PILOT: "true"
+        run: |
+          npm run build
+          node scripts/editor-pages.mjs dist --out /tmp/pages-index.json
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const x=JSON.parse(fs.readFileSync('/tmp/content-seed.json')); for(const e of x.collections.blog)assert(fs.existsSync('dist/blog/'+e.id+'/index.html'));"
+          sh scripts/build-editor.sh "$RUNNER_TEMP/decap"
+          test -s "$RUNNER_TEMP/decap/decap-cms.js"
+
+      - name: Assemble staging overlay without deployment
+        env:
+          PUBLIC_DEPLOY_ENV: staging
+          PUBLIC_TPS_GEO_PILOT: "true"
+        run: |
+          node scripts/tps-geo-build.mjs
+          node tests/tps-geo.mjs
+          node scripts/fcc-package-template.mjs
+          mkdir -p fcc-release
+          curl -fLsS --max-time 60 https://raw.githubusercontent.com/RP92/comuni-italiani/e0df3f548dc8ef94e0d30fba69bb5344858ab26f/data/comuni.json -o /tmp/fcc-towns.json
+          node scripts/fcc-import-towns.mjs /tmp/fcc-towns.json
+          curl -fLsS --max-time 30 https://raw.githubusercontent.com/RP92/comuni-italiani/e0df3f548dc8ef94e0d30fba69bb5344858ab26f/LICENSE-DATA -o fcc-release/comuni-license-v1.txt
+          mkdir -p backend/editor/vendor
+          cp -a "$RUNNER_TEMP/decap/." backend/editor/vendor/
+          node scripts/package-fvp-staging.mjs
+          find fvp-staging-package/public -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Assemble isolated virtual host
+        run: |
+          set -eu
+          target=fvp-staging-package/public
+          while IFS= read -r -d '' file; do
+            case "$file" in backend/db-check.php|backend/site.php) continue ;; esac
+            install -D -m 0644 "$file" "$target/$file"
+          done < <(git ls-files -z backend)
+          php -r '
+            $site = require "backend/site.php";
+            $site["private_dir"] = "fotovoltaicopro-verify-private";
+            $site["session_prefix"] = "FVPverify";
+            $site["environments"]["staging"]["host"] = "collaudo.fotovoltaicopro.it";
+            $site["environments"]["staging"]["db_name_pattern"] = "/^tksitaly_fv_verify$/D";
+            file_put_contents("fvp-staging-package/public/backend/site.php", "<?php return ".var_export($site,true).";");
+          '
+          test -f "$target/backend/index.php"
+          test -f "$target/backend/plugins/tps-security/.htaccess"
+          test -f "$target/backend/editor/vendor/decap-cms.js"
+          grep -q 'Disallow: /' "$target/robots.txt"
+          # Leave the cPanel password-protection rules in place.
+          rm -f "$target/.htaccess"
+          find "$target" -name '*.php' -print0 | xargs -0 -n1 php -l
+          (cd "$target" && zip -q -r "$RUNNER_TEMP/fvp-collaudo.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fvp-collaudo
+          path: ${{ runner.temp }}/fvp-collaudo.zip
+          retention-days: 3

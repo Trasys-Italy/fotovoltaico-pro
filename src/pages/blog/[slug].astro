@@ -1,0 +1,7 @@
+---
+import Post from '@edomea/tps-theme/views/Post.astro';
+import { postsFor } from '@edomea/tps-theme/lib/content';
+export async function getStaticPaths(){return (await postsFor('it')).map(post=>({params:{slug:post.id},props:{post}}));}
+const {post}=Astro.props;
+---
+<Post lang="it" post={post}/>

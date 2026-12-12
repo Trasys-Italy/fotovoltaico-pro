@@ -28,7 +28,8 @@ function smtpFromHeader(array $cfg):string{
 function smtpTest(array $cfg,string $to):void{smtpSendText($cfg,$to,'Fotovoltaico Pro - SMTP test (staging)','Messaggio di prova richiesto dal pannello amministrativo.');}
 function smtpSendText(array $cfg,string $to,string $subject,string $message):void{
  if(!preg_match('/^[\x20-\x7e]{1,160}$/D',$subject)||strlen($message)>8192)throw new InvalidArgumentException('message');
- if(!extension_loaded('curl')||!filter_var($to,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$to))throw new RuntimeException('smtp unavailable');
+ if(!filter_var($to,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$to))throw new RuntimeException('smtp recipient');
+ if(!extension_loaded('curl'))throw new RuntimeException('smtp unavailable');
  if(!in_array('smtp',curl_version()['protocols'],true)||!in_array('smtps',curl_version()['protocols'],true))throw new RuntimeException('smtp transport');
  $ips=gethostbynamel($cfg['host']);if(!$ips)throw new RuntimeException('dns');
  foreach($ips as $ip)if(!smtpPublicIp($ip))throw new RuntimeException('destination');
@@ -38,17 +39,34 @@ function smtpSendText(array $cfg,string $to,string $subject,string $message):voi
  $ch=curl_init($scheme.'://'.$cfg['host'].':'.$cfg['port']);
  try{
   if(!curl_setopt_array($ch,[CURLOPT_PROTOCOLS=>CURLPROTO_SMTP|CURLPROTO_SMTPS,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',CURLOPT_RESOLVE=>[$cfg['host'].':'.$cfg['port'].':'.$ips[0]],CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,CURLOPT_USE_SSL=>CURLUSESSL_ALL,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_SSLVERSION=>CURL_SSLVERSION_TLSv1_2,CURLOPT_USERNAME=>$cfg['username'],CURLOPT_PASSWORD=>$cfg['password'],CURLOPT_MAIL_FROM=>'<'.$cfg['from'].'>',CURLOPT_MAIL_RCPT=>['<'.$to.'>'],CURLOPT_UPLOAD=>true,CURLOPT_INFILE=>$stream,CURLOPT_INFILESIZE=>strlen($body),CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>20]))throw new RuntimeException('smtp setup');
-  if(curl_exec($ch)===false)throw new RuntimeException('smtp curl '.curl_errno($ch));
+  if(curl_exec($ch)===false){
+   $reply=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
+   if($reply>=400&&$reply<=599)throw new RuntimeException('smtp reply '.$reply);
+   throw new RuntimeException('smtp curl '.curl_errno($ch));
+  }
  }finally{curl_close($ch);fclose($stream);}
 }
 
 function smtpSafeError(Throwable $e):string{
  if($e instanceof InvalidArgumentException)return $e->getMessage()==='new password required'?'Inserisci una nuova password SMTP quando cambi server o username.':'Parametri SMTP non validi: verifica server, porta, credenziali e indirizzi email.';
- return match($e->getMessage()){
+ $message=$e->getMessage();
+ if($message==='smtp reply 550')return "errore SMTP 550 : L'indirizzo email non esiste, è scritto male o la casella è stata disattivata.";
+ if(preg_match('/^smtp reply ([45][0-9]{2})$/D',$message,$match)){
+  $reason=match($match[1]){
+   '421','450','451','452'=>'Il server SMTP ha rifiutato temporaneamente l’invio',
+   '535'=>'Il server SMTP ha rifiutato l’autenticazione',
+   '551','553'=>'Il server SMTP ha rifiutato l’indirizzo o l’invio per le proprie regole',
+   '552','554'=>'Il server SMTP ha rifiutato il messaggio',
+   default=>'Il server SMTP ha rifiutato l’invio'
+  };
+  return $reason.' (codice SMTP '.$match[1].').';
+ }
+ return match($message){
  'smtp missing'=>'Nessuna configurazione SMTP salvata.',
  'smtp config','crypto','key'=>'Configurazione cifrata non leggibile. Controllare archivio privato e chiave applicativa.',
  'smtp save'=>'Scrittura della configurazione non riuscita. Verificare permessi e spazio della directory privata.',
- 'smtp unavailable','smtp transport'=>'Trasporto SMTP cURL non disponibile sul server oppure destinatario non valido.',
+ 'smtp unavailable','smtp transport'=>'Trasporto SMTP cURL non disponibile sul server.',
+ 'smtp recipient'=>'Indirizzo email del destinatario non valido.',
  'dns'=>'Risoluzione DNS del server SMTP non riuscita.',
  'destination'=>'Destinazione SMTP non consentita: richiesto IPv4 pubblico.',
  'smtp curl 7'=>'Connessione SMTP rifiutata o bloccata dal provider (7).',

@@ -1,0 +1,25 @@
+<?php require_once __DIR__.'/plugin-session.php';if(!twcPluginSessionOpen()):?><section class="panel profile-forms" id="runtime"><h2><?=te('Gestione plugin')?></h2>
+<?php if(!empty($_SESSION['plugin_runtime_notice'])):?><p role="status"><?=e($_SESSION['plugin_runtime_notice'])?></p><?php endif;unset($_SESSION['plugin_runtime_notice'],$_SESSION['plugin_notice']);?>
+<?php if(!empty($twcRuntime)&&$twcRuntime->plugins):?><ul><?php foreach($twcRuntime->plugins as $available):?><li><?=e((string)($available['manifest']['name']??$available['id']))?> <?=e((string)($available['manifest']['version']??''))?></li><?php endforeach;?></ul><?php endif;?>
+<p><?=te('Area protetta: inserisci password e codice Authenticator per entrare. Dentro potrai attivare, spegnere e aggiornare i plugin senza ripetere le credenziali; la sessione si chiude dopo 15 minuti di inattività.')?></p><?php formStart();field('current_password','Password attuale','password','current-password');field('otp','Codice Authenticator attuale','text','one-time-code');action('plugin_unlock','Entra nella gestione plugin');?></section>
+<?php else:?>
+<section class="panel" id="runtime"><h2><?=te('Plugin eseguiti dal Core (TPS Plugin Runtime)')?></h2>
+<?php foreach(['plugin_runtime_notice','plugin_notice'] as $nk):if(!empty($_SESSION[$nk])):?><p role="status"><?=e($_SESSION[$nk])?></p><?php endif;unset($_SESSION[$nk]);endforeach;?>
+<?php if(empty($twcRuntime)):?><p role="alert"><?=te('Runtime non disponibile: controlla i permessi della cartella privata.')?></p><?php else:$rtStatus=['active'=>'Attivo','disabled'=>'Disattivo','quarantined'=>'In quarantena','tampered'=>'File alterati: non caricato','needs_update'=>'Aggiornamento richiesto','incompatible'=>'Non compatibile','invalid'=>'Non valido','core'=>'Integrato nel Core','suspended'=>'Integrato nel Core · sospeso'];?>
+<p><?=te('Un plugin attivo gira con i privilegi del Core: si attivano solo plugin del repository master o pacchetti firmati. Prima di attivare o aggiornare parte il backup.')?></p><p><small><?=te('Tutti i plugin stanno nella cartella del sito backend/plugins/. Se un plugin blocca il pannello, cancella o rinomina la sua cartella via FTP o dal File Manager di cPanel: non verrà più caricato.')?></small></p>
+<p class="plugin-session"><small><?=e(te('Sessione di gestione attiva: si chiude alle').' '.date('H:i',twcPluginSessionUntil()).' '.te('se non la usi (15 minuti di inattività).'))?></small></p>
+<div class="audit-scroll"><table><thead><tr><th>Plugin</th><th><?=te('Versione')?></th><th><?=te('Provenienza')?></th><th><?=te('Stato')?></th><th><?=te('Interruttore')?></th><th><?=te('Azioni')?></th></tr></thead><tbody>
+<?php foreach($twcRuntime->plugins as $rp):$rm=$rp['manifest'];$rs=$rp['status'];?><tr>
+<td><strong><?=e($rp['id'])?></strong><br><small><?=e((string)($rm['name']??''))?></small><?php if(!empty($rm['capabilities'])):?><br><small><?=te('Capacità')?>: <?=e(implode(', ',$rm['capabilities']))?></small><?php endif;?></td>
+<td><?=e((string)($rm['version']??'—'))?></td><td><?=e($rp['source']==='core'?te('Repository master'):te('Pacchetto firmato'))?></td>
+<td><?=e(te($rtStatus[$rs]??$rs))?><?php if($rp['reason']!==''):?><br><small><?=e($rp['reason'])?></small><?php endif;?></td>
+<td><?php $rtOn=in_array($rs,['active','core','needs_update','tampered','incompatible'],true);$rtCan=$rs!=='invalid'&&($rtOn||in_array($rs,['suspended','quarantined'],true)||!empty($twcRuntime->state($rp['id'])['activated_at']));
+if($rtCan):?><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="plugin_id" value="<?=e($rp['id'])?>"><input type="hidden" name="to" value="<?=$rtOn?'off':'on'?>"><button class="plugin-switch" type="submit" name="action" value="plugin_toggle" aria-pressed="<?=$rtOn?'true':'false'?>"title="<?=e(te($rtOn?'Spegni':'Accendi'))?>"><span class="track" aria-hidden="true"></span><?=e(te($rtOn?'Acceso':'Spento'))?></button></form><?php else:?><small><?=e($rs==='disabled'?te('Prima attivazione con il pulsante Attiva'):'—')?></small><?php endif;?></td>
+<td><?php if($rs==='core'||$rs==='suspended'):?><a href="./?section=security#tps-security"><?=te('Configura in Sicurezza')?></a>
+<?php elseif($rs==='disabled'&&empty($twcRuntime->state($rp['id'])['activated_at'])):formStart();?><input type="hidden" name="plugin_id" value="<?=e($rp['id'])?>"><label class="staff-check"><input type="checkbox" name="approve_capabilities" value="1" required> <?=te('Approvo le capacità richieste')?></label><?php action('plugin_activate','Attiva');?>
+<?php elseif($rs==='needs_update'):formStart();?><input type="hidden" name="plugin_id" value="<?=e($rp['id'])?>"><?php action('plugin_update','Aggiorna database');?>
+<?php elseif($rs==='quarantined'):formStart();?><input type="hidden" name="plugin_id" value="<?=e($rp['id'])?>"><?php action('plugin_release','Togli dalla quarantena');?>
+<?php else:?>—<?php endif;?></td></tr><?php endforeach;?>
+<?php if(!$twcRuntime->plugins):?><tr><td colspan="6"><?=te('Nessun plugin disponibile.')?></td></tr><?php endif;?>
+</tbody></table></div><?php endif;?></section>
+<?php endif;?>

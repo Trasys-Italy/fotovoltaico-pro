@@ -9,6 +9,9 @@ function roleCatalog():array{return [
  'author'=>['Autore',['dashboard.view','profile.self','posts.own.draft']],
  'seo_manager'=>['Responsabile SEO',['dashboard.view','profile.self','seo.manage','analytics.view']],
  'marketing'=>['Marketing',['dashboard.view','profile.self','marketing.manage','analytics.view']],
+ 'social_media_manager'=>['Social Media Manager',['dashboard.view','profile.self','smm.view']],
+ 'crm_backoffice'=>['Backoffice CRM',['dashboard.view','profile.self','crm.qualify']],
+ 'crm_agent'=>['Agente CRM',['dashboard.view','profile.self']],
  'commercial_director'=>['Direttore Commerciale / Supervisor',['dashboard.view','profile.self','sales.supervise','discount.approve','below_cost.approve','inventory.adjust']],
  'area_manager'=>['Area Manager',['dashboard.view','profile.self','sales.area','discount.approve','inventory.adjust']],
  'store_manager'=>['Store Manager',['dashboard.view','profile.self','sales.store','discount.within_limit']],
@@ -24,11 +27,26 @@ function roleCatalog():array{return [
 ];}
 function roleAllows(string $role,string $permission):bool{return in_array($permission,roleCatalog()[$role][1]??[],true);}
 function backendSectionPermission(string $section):?string{return [
- 'home'=>'dashboard.view','profile'=>'profile.self','users'=>'users.directory','smtp'=>'smtp.manage','backup'=>'backup.manage','plugins'=>'plugins.manage','staging'=>'staging.manage','updates'=>'updates.manage','security'=>'security.manage','settings'=>'settings.technical',
+ 'home'=>'dashboard.view','profile'=>'profile.self','users'=>'users.directory','smtp'=>'smtp.manage','backup'=>'backup.manage','plugins'=>'plugins.manage','staging'=>'staging.manage','updates'=>'updates.manage','security'=>'security.manage','fcc'=>'security.manage','settings'=>'settings.technical',
  'posts'=>'posts.manage','pages'=>'pages.manage','media'=>'media.manage','seo'=>'seo.manage','analytics'=>'analytics.view','ai'=>'ai.manage','commerce'=>'commerce.manage'
  ][$section]??null;}
+/** Sezione del pannello tecnico consentita: sezioni del Core per permesso; sezioni dei plugin attivi (p-<plugin>-<id>) con il permesso del plugin. */
+function backendSectionAllowed(string $role,mixed $section,?object $runtime):bool{
+ if(!is_string($section))return false;
+ $perm=backendSectionPermission($section);
+ if($perm!==null)return roleAllows($role,$perm);
+ if(!str_starts_with($section,'p-')||$runtime===null||!isset($runtime->sections[$section])||!function_exists('twcPluginAllowed'))return false;
+ return twcPluginAllowed($role,(string)$runtime->sections[$section]['permission']);
+}
+function operationalSectionAllowed(string $role,string $section):bool{
+ $any=['posts'=>['posts.manage','posts.publish','posts.review','posts.draft','posts.own.draft'],'media'=>['media.manage','media.upload']][$section]??[backendSectionPermission($section)??''];
+ foreach($any as $p)if($p!==''&&roleAllows($role,$p))return true;
+ return false;
+}
 function backendActionPermission(string $action):?string{return [
- 'plugin_prepare'=>'plugins.manage','plugin_install'=>'plugins.manage','plugin_remove'=>'plugins.manage','logout'=>'profile.self','invite_save'=>'users.operational.provision','invite_send'=>'users.operational.provision','invite_save_send'=>'users.operational.provision','invite_revoke'=>'users.operational.provision','operational_provision'=>'users.operational.provision','admin_profile_save'=>'users.technical.manage','change_password'=>'profile.self','change_email'=>'profile.self','mfa_begin'=>'profile.self','mfa_finish'=>'profile.self','mfa_cancel'=>'profile.self','smtp_save'=>'smtp.manage','smtp_test'=>'smtp.manage','revoke_others'=>'security.manage'
+ 'plugin_activate'=>'plugins.manage','plugin_deactivate'=>'plugins.manage','plugin_update'=>'plugins.manage','plugin_release'=>'plugins.manage','plugin_unlock'=>'plugins.manage','plugin_toggle'=>'plugins.manage',
+ 'backup_drive_save'=>'backup.manage','backup_drive_connect'=>'backup.manage',
+ 'plugin_prepare'=>'plugins.manage','plugin_install'=>'plugins.manage','plugin_remove'=>'plugins.manage','logout'=>'profile.self','invite_save'=>'users.operational.provision','invite_send'=>'users.operational.provision','invite_save_send'=>'users.operational.provision','invite_revoke'=>'users.operational.provision','operational_provision'=>'users.operational.provision','admin_profile_save'=>'users.technical.manage','change_password'=>'profile.self','change_email'=>'profile.self','mfa_begin'=>'profile.self','mfa_finish'=>'profile.self','mfa_cancel'=>'profile.self','smtp_save'=>'smtp.manage','smtp_test'=>'smtp.manage','revoke_others'=>'security.manage','tps_security_keys'=>'security.manage','tps_security_activate'=>'security.manage','tps_security_disable'=>'security.manage','fcc_password_save'=>'security.manage','fcc_catalog_import'=>'security.manage'
  ][$action]??null;}
 // Transitional identity adapter: only the existing verified singleton may enter the legacy dashboard.
 // Do not derive role from request/session input. Future identities need their own authenticated adapter.

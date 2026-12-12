@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+.tps-master/
+public/foto/
+public/favicon.ico
+public/favicon-32.png
+public/apple-touch-icon.png

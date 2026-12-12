@@ -1,0 +1,137 @@
+---
+import TpsGeoRoof from "../../components/TpsGeoRoof.astro";
+import Base from '@edomea/tps-theme/layouts/Base.astro';
+---
+<Base lang="it" title="Simulatore fotovoltaico aziendale gratuito | Fotovoltaico Pro" description="Stima produzione, autoconsumo e risparmio in bolletta per la tua impresa. Usa i consumi per fascia e confronta gli scenari con e senza batteria.">
+<section class="wrap section public-fcc">
+<p class="eyebrow">SIMULAZIONE GRATUITA</p>
+<h1>Simulatore fotovoltaico per aziende</h1>
+<p class="lead">Tieni a portata di mano i consumi annui F1, F2 e F3, una bolletta con kWh e importo riferiti allo stesso periodo e la superficie utile del tetto. Indica i giorni di attività per confrontare produzione, autoconsumo e risparmio stimato con e senza batteria. Il simulatore è gratuito e i dati restano nel browser.</p>
+<p class="notice">Stima preliminare con sensibilità indicativa ±15%. Non è un preventivo, né una garanzia di risparmio. Non comprende investimento, manutenzione, fiscalità o condizioni commerciali.</p>
+<form id="saving-form">
+<div class="progress-label"><strong id="public-step-title" tabindex="-1">1 · Consumi e bolletta</strong><span id="public-step-count">1 di 3</span></div>
+<progress id="public-progress" max="3" value="1" aria-label="Avanzamento"></progress>
+<fieldset data-public-step="0"><legend>Consumi annuali</legend><p>Inserisci i kWh annui riportati in bolletta. Formato italiano: 35.125 = 35125 kWh.</p>
+<div class="fields">
+<label>F1 · Lun–ven 8–19<input name="f1" inputmode="decimal" required placeholder="es. 35.125"/></label>
+<label>F2 · Sera e sabato<input name="f2" inputmode="decimal" required/></label>
+<label>F3 · Notte, domenica e festivi<input name="f3" inputmode="decimal" required/></label>
+</div><p id="public-consumption" aria-live="polite"></p>
+<h2>Bolletta di riferimento</h2><p>Consumi e importo riferiti allo stesso periodo, senza arretrati o importi straordinari.</p>
+<div class="fields">
+<label>Consumi F1 (kWh)<input name="billF1" inputmode="decimal" required/></label><label>Consumi F2 (kWh)<input name="billF2" inputmode="decimal" required/></label><label>Consumi F3 (kWh)<input name="billF3" inputmode="decimal" required/></label>
+<label>Importo bolletta (€ IVA inclusa)<input name="billTotal" inputmode="decimal" required/></label><label>IVA<select name="billVat"><option value="22">22%</option><option value="10">10%</option></select></label>
+</div><p class="hint">Il costo medio comprende anche quote non evitabili: il risparmio potrebbe essere sovrastimato.</p>
+</fieldset>
+<fieldset data-public-step="1" hidden><legend>Impianto e attività aziendale</legend>
+<div class="fields">
+<label>Operatività<select name="schedule"><option value="day">Lunedì–venerdì</option><option value="extended">Lunedì–sabato</option><option value="continuous">Tutti i giorni</option></select></label>
+<label>Zona indicativa di installazione<select id="solar-zone"><option value="1100">Nord Italia</option><option value="1300">Centro Italia</option><option value="1500">Sud e isole</option><option value="">Resa personalizzata</option></select></label>
+<label>Resa annua indicativa (kWh/kWp)<input name="yield" type="number" min="1" max="2500" step="1" value="1100" required/></label>
+<label>Superficie utilizzabile (m²)<input name="area" type="number" min="0.5" step="any" required/></label>
+<TpsGeoRoof />
+<label>Valutare potenze oltre 100 kWp?<select name="over100"><option value="no">No</option><option value="yes">Sì</option></select></label>
+<label>Potenza desiderata (kWp, facoltativa)<input name="desiredKwp" type="number" min="0.1" step="0.01" placeholder="Calcolata automaticamente"/></label>
+</div>
+<p><a href="/blog/scegliere-impianto/">Come dimensionare un impianto fotovoltaico aziendale</a></p>
+<p class="hint">Rese regionali illustrative, non dati specifici del Comune. Modifica la resa se disponi di una stima tecnica. Ipotesi commerciale: 5 m²/kWp. Ombre, copertura e connessione richiedono verifica tecnica.</p>
+</fieldset>
+<fieldset data-public-step="2" hidden><legend>Valorizzazione dell’energia</legend><div class="fields">
+<label>Valore ipotetico energia immessa (€/kWh)<input name="gseRate" type="number" min="0" step="any" value="0.08" required/></label>
+<label>Partecipazione a una CER<select name="cer"><option value="no">No</option><option value="yes">Sì, da verificare</option></select></label>
+<label>Beneficio CER ipotetico per kWh immesso (€)<input name="cerEffective" type="number" min="0" step="any" value="0.025" required/></label>
+</div><p class="hint">Valori modificabili a titolo illustrativo, non tariffe ufficiali. Il beneficio CER dipende dalla condivisione e dall’ammissibilità effettive. I ricavi sono separati dal risparmio sulla bolletta.</p></fieldset>
+<p id="public-error" role="alert" tabindex="-1"></p>
+<div class="actions"><button type="button" id="public-prev" hidden>Indietro</button><button type="button" id="public-next">Continua →</button><button type="submit" id="public-calculate" hidden>Calcola il risparmio</button></div>
+</form>
+<section id="public-results" hidden aria-labelledby="public-results-title"><h2 id="public-results-title" tabindex="-1">La tua simulazione</h2><p id="public-summary"></p><div id="public-scenarios" class="scenarios"></div><p class="notice">Stima preliminare con sensibilità indicativa ±15%. Il risparmio in bolletta e gli eventuali ricavi da immissione sono riportati separatamente. Per valutare l’investimento considera anche installazione, manutenzione, fiscalità e finanziamento. La batteria è dimensionata con un modello semplificato.</p><button type="button" id="public-restart">Modifica i dati</button> <a class="fvp-lead-cta" href="/richiedi-consulenza/?origine=fcc">Richiedi una consulenza</a></section>
+<template id="public-scenario-template">
+  <article class="scenario">
+    <h3></h3>
+    <div class="scenario-saving">
+      <p class="saving-label">Risparmio annuo stimato in bolletta</p>
+      <p class="saving-number"></p>
+      <p class="saving-period"><strong class="saving-monthly"></strong> al mese in media</p>
+    </div>
+    <dl></dl>
+  </article>
+</template>
+<section aria-labelledby="simulation-guide">
+<h2 id="simulation-guide">Come leggere la stima del risparmio</h2>
+<p>La produzione dipende dalla potenza stimata e dalla resa locale impostata nel modulo.</p>
+<p>I due scenari mostrano quanta energia puoi usare in azienda e quanta ne resta da immettere in rete. Il risparmio in bolletta e i ricavi ipotetici da immissione sono riportati separatamente. Per confrontare i risultati, leggi la <a href="/blog/risparmio-e-autoconsumo/">guida al risparmio e all’autoconsumo</a> e l’<a href="/blog/analisi-economica/">esempio di analisi economica</a>.</p>
+</section>
+<aside class="professional"><h2>Sei un professionista autorizzato?</h2><p>Accedi all’area riservata per elaborare una proposta commerciale completa.</p><a href="/fcc/index.php">Area di calcolo riservata →</a></aside>
+</section>
+</Base>
+<script>
+import { parseItalianNumber, billAnalysis, sizingAnalysis } from '../../lib/fcc.mjs';
+import { savingsAnalysis } from '../../lib/fcc-savings.mjs';
+const form=document.querySelector<HTMLFormElement>('#saving-form')!,steps=[...form.querySelectorAll<HTMLFieldSetElement>('fieldset')],prev=document.querySelector<HTMLButtonElement>('#public-prev')!,next=document.querySelector<HTMLButtonElement>('#public-next')!,calculate=document.querySelector<HTMLButtonElement>('#public-calculate')!,error=document.querySelector<HTMLElement>('#public-error')!,results=document.querySelector<HTMLElement>('#public-results')!;
+let step=0;
+const field=(key:string)=>form.elements.namedItem(key) as HTMLInputElement;
+const fmt=(n:number)=>n.toLocaleString('it-IT',{maximumFractionDigits:2}),eur=(n:number)=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const italian=['f1','f2','f3','billF1','billF2','billF3','billTotal'];
+function data(){const p=Object.fromEntries(new FormData(form)) as Record<string,string>;for(const key of italian)p[key]=String(parseItalianNumber(p[key]));return {...p,billMode:'standard',sqm:'5',shade:'0'};}
+function show(focus=false){steps.forEach((s,i)=>s.hidden=i!==step);prev.hidden=step===0;next.hidden=step===2;calculate.hidden=step!==2;document.querySelector('#public-step-count')!.textContent=(step+1)+' di 3';const title=document.querySelector<HTMLElement>('#public-step-title')!;title.textContent=['1 · Consumi e bolletta','2 · Impianto e attività','3 · Valorizzazione energia'][step];(document.querySelector('#public-progress') as HTMLProgressElement).value=step+1;error.textContent='';if(focus)title.focus();}
+function fail(e:unknown){error.textContent=e instanceof Error?e.message:'Verifica i dati inseriti.';error.focus();}
+function validate(){for(const el of steps[step].querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select'))if(!el.reportValidity())return false;if(step===0)billAnalysis(data());if(step===1)sizingAnalysis(data());return true;}
+form.addEventListener('input',()=>{results.hidden=true;try{document.querySelector('#public-consumption')!.textContent='Consumo annuo totale: '+fmt(['f1','f2','f3'].reduce((sum,k)=>sum+parseItalianNumber(field(k).value),0))+' kWh';}catch{document.querySelector('#public-consumption')!.textContent='';}});
+document.querySelector<HTMLSelectElement>('#solar-zone')!.addEventListener('change',e=>{const val=(e.currentTarget as HTMLSelectElement).value;if(val)field('yield').value=val;else field('yield').focus();});
+next.addEventListener('click',()=>{try{if(validate()){step++;show(true);}}catch(e){fail(e);}});
+prev.addEventListener('click',()=>{step--;show(true);});
+function addRow(dl:HTMLElement,key:string,value:string){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;dl.append(dt,dd);}
+const scenarioTemplate=document.querySelector<HTMLTemplateElement>('#public-scenario-template')!;
+function renderScenario(p:ReturnType<typeof data>, s:ReturnType<typeof sizingAnalysis>, annualCost:number, storage:boolean) {
+  const values=savingsAnalysis(p,s,storage);
+  const card=scenarioTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+  card.classList.toggle('scenario-storage',storage);
+  card.querySelector('h3')!.textContent=storage?'Impianto con batteria':'Impianto senza batteria';
+  card.querySelector('.saving-number')!.textContent=eur(values.saving);
+  card.querySelector('.saving-monthly')!.textContent=eur(values.saving/12);
+  const details=card.querySelector('dl')!;
+  addRow(details,'Capacità indicativa batteria',fmt(storage?s.capacity:0)+' kWh');
+  addRow(details,'Autoconsumo annuo',fmt(values.used)+' kWh');
+  addRow(details,'Immissione annua',fmt(values.exported)+' kWh');
+  addRow(details,'Prelievo residuo annuo',fmt(values.grid)+' kWh');
+  addRow(details,'Riduzione stimata della spesa',fmt(values.saving/annualCost*100)+'%');
+  addRow(details,'Bolletta annua residua stimata',eur(annualCost-values.saving));
+  addRow(details,'Ricavi da immissione ipotetici',eur(values.gse));
+  if(p.cer==='yes')addRow(details,'Beneficio CER ipotetico',eur(values.cer));
+  addRow(details,'Beneficio energetico lordo annuo',eur(values.grossBenefit));
+  addRow(details,'Sensibilità indicativa risparmio ±15%',eur(values.saving*.85)+' – '+eur(values.saving*1.15));
+  return card;
+}
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(step!==2){next.click();return;}
+  try {
+    if(!validate())return;
+    const p=data(),bill=billAnalysis(p),s=sizingAnalysis(p);
+    document.querySelector('#public-summary')!.textContent='Potenza indicativa: '+fmt(s.kwp)+' kWp · Superficie necessaria: '+fmt(s.kwp*s.sqm)+' m² · Produzione annua: '+fmt(s.production)+' kWh. Spesa annua stimata prima dell’impianto: '+eur(bill.annualCost)+' (IVA esclusa).';
+    document.querySelector('#public-scenarios')!.replaceChildren(
+      renderScenario(p,s,bill.annualCost,false),renderScenario(p,s,bill.annualCost,true));
+    results.hidden=false;
+    document.querySelector<HTMLElement>('#public-results-title')!.focus();
+  } catch(e) {fail(e);}
+});
+document.querySelector('#public-restart')!.addEventListener('click',()=>{results.hidden=true;step=0;show(true);});show();
+</script>
+<style>
+.public-fcc{max-width:980px}.eyebrow{font-weight:750;letter-spacing:1.5px;color:var(--peperoncino);font-size:.8rem}.notice,.hint{background:var(--surface-sunken);padding:16px;border-radius:10px;color:var(--ink)}form{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:clamp(16px,4vw,32px);margin-block:24px}.fields,.scenarios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.fields label{display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:650}.fields input,.fields select{width:100%;min-width:0;min-height:48px;font:inherit;border:1px solid var(--line-strong);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink)}fieldset{border:0;padding:16px 0;margin:0;min-width:0}legend{font-size:1.3rem;font-weight:750}h2{font-size:1.4rem;margin-top:24px}.progress-label,.actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}progress{width:100%;accent-color:var(--peperoncino)}button{min-height:48px;border:0;border-radius:8px;background:var(--peperoncino);color:white;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ambra);outline-offset:3px}#public-error{color:var(--errore)}#public-results{margin-top:32px}.professional{border-top:1px solid var(--line);margin-top:48px;padding-top:16px}.public-fcc [hidden]{display:none!important}@media(max-width:640px){.fields,.scenarios{grid-template-columns:1fr}}
+
+.public-fcc :global([data-geo-search]) { box-sizing:border-box; display:block; width:100%; }
+.scenarios { gap:clamp(16px,3vw,26px); }
+.scenario { display:grid; grid-template-rows:auto auto 1fr; min-width:0; overflow:hidden; border:1px solid #becdc3; border-radius:14px; background:var(--surface); }
+.scenario h3 { margin:0; padding:16px 20px; background:#e9efeb; color:#1e4030; font-size:1.15rem; }
+.scenario-storage { border-color:#81a58f; }
+.scenario-storage h3 { background:#235f43; color:#fff; }
+.scenario-saving { padding:18px 20px; background:#eef7ef; color:#174830; }
+.scenario-saving p { margin:0; }
+.saving-label { font-weight:650; }
+.saving-number { font-size:clamp(1.7rem,3.8vw,2.7rem); font-weight:800; line-height:1.22; overflow-wrap:anywhere; }
+.saving-period { padding-top:4px; }
+.scenario dl { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-content:start; margin:0; padding:6px 20px 14px; font-size:.94rem; }
+.scenario :global(dt), .scenario :global(dd) { margin:0; padding:10px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.scenario :global(dd) { padding-left:8px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+</style>

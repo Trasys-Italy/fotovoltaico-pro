@@ -1,0 +1,960 @@
+{
+  "master": "f4fcbd4c335b92e7afe107160de6b4440d3aa924",
+  "baseline": "ab09070fb2b0a1695825cb9d9eb01173fb019a82",
+  "scope": "Master backend except local site and content schemas; optional modules included. Also inventories the adopted plugin sources and manifest tool.",
+  "files": [
+    {
+      "path": "backend/.htaccess",
+      "master": "e1270b3b77c0da52abb1616f4316e988bc9404c5",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/account-invite.php",
+      "master": "b7650a0aa183814f3ab7256c9ea9768f89f904b2",
+      "local": "a1513b78507bcb7686e907411960f3b4749d1129",
+      "status": "different"
+    },
+    {
+      "path": "backend/account-provision.php",
+      "master": "15b4d051fff07ee9ae30920014258c363e9e3f6b",
+      "local": "95502af82ac79a02cb1523551c2cb1416b96ba06",
+      "status": "different"
+    },
+    {
+      "path": "backend/activation-error.php",
+      "master": "4785089ae88a7cfb573ad685fc1f0ffb969a7b3e",
+      "local": "4785089ae88a7cfb573ad685fc1f0ffb969a7b3e",
+      "status": "identical"
+    },
+    {
+      "path": "backend/activation-view.php",
+      "master": "4d8138e6307e2c12a24515475c2455ac65d8d69c",
+      "local": "9fef6f81f0110814645572f803d6cbcafe6b70e1",
+      "status": "different"
+    },
+    {
+      "path": "backend/auth-feedback-v1.css",
+      "master": "f648468d37463ff023c99f555280a9262cad401b",
+      "local": "f648468d37463ff023c99f555280a9262cad401b",
+      "status": "identical"
+    },
+    {
+      "path": "backend/auth-feedback-v1.js",
+      "master": "67c2bf8dd5c206b1649ae306801842c5a89642c6",
+      "local": "67c2bf8dd5c206b1649ae306801842c5a89642c6",
+      "status": "identical"
+    },
+    {
+      "path": "backend/auth-feedback.php",
+      "master": "b04b6866e8c5a523fcc4ae3f60ddac0e2a28060a",
+      "local": "b04b6866e8c5a523fcc4ae3f60ddac0e2a28060a",
+      "status": "identical"
+    },
+    {
+      "path": "backend/authenticator-label.php",
+      "master": "082190dcc37e652fadb5d8f7f6b1909be11dd7b6",
+      "local": "6d74f95aae46cec8a4e365770e1536de3cf2d71d",
+      "status": "different"
+    },
+    {
+      "path": "backend/backend.css",
+      "master": "c830c59e3f297515675cbc265c59498d94d4aecb",
+      "local": "25655088b8a3fcba7ae0c0afa69bf742b70c231e",
+      "status": "different"
+    },
+    {
+      "path": "backend/backup-bundle.php",
+      "master": "ffa5797cfee2780ebb6fb4fb290d804acdb8d0a4",
+      "local": "ffa5797cfee2780ebb6fb4fb290d804acdb8d0a4",
+      "status": "identical"
+    },
+    {
+      "path": "backend/backup-engine.php",
+      "master": "0a03f61905389f3e30013e373604f7fda1ed4b2d",
+      "local": "0a03f61905389f3e30013e373604f7fda1ed4b2d",
+      "status": "identical"
+    },
+    {
+      "path": "backend/backup-mysql.php",
+      "master": "a17e0311a62f1f75ef6ae7057980b6de013288e5",
+      "local": "a17e0311a62f1f75ef6ae7057980b6de013288e5",
+      "status": "identical"
+    },
+    {
+      "path": "backend/backup-restore-preview.php",
+      "master": "742b66dd772b1c8194494b8b4bde4cc0363eba00",
+      "local": "742b66dd772b1c8194494b8b4bde4cc0363eba00",
+      "status": "identical"
+    },
+    {
+      "path": "backend/backup-snapshot.php",
+      "master": "98413a6efafd1ede124141372822d4dc9a12ce58",
+      "local": "98413a6efafd1ede124141372822d4dc9a12ce58",
+      "status": "identical"
+    },
+    {
+      "path": "backend/backup/backup-core.php",
+      "master": "170198e7af9fdf5811cad3e1b9c592a707f92bbe",
+      "local": "170198e7af9fdf5811cad3e1b9c592a707f92bbe",
+      "status": "identical"
+    },
+    {
+      "path": "backend/backup/backup-view.php",
+      "master": "81da9a96751aaa6c480cbbd7ce66f71f002900cf",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/backup/oauth-callback.php",
+      "master": "0c8d95f442174bc6c5c0d980a8bcddb040adf900",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/.htaccess",
+      "master": "0a6ade1453081eceac266561208febb75b82a43a",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/catalog-actions.php",
+      "master": "a9f2e1d9ff399f102766834b9353eb85a9d701d1",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/catalog-ai.php",
+      "master": "344bcb58b7cb5fd5b8585b2c3f209cb73c26b427",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/catalog-core.php",
+      "master": "45fe2f0c9f9af72751b01c0b9de7ca6f847b2c06",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/catalog-v1.css",
+      "master": "45507080f0de53a1f9355196adfb16397ad117a9",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/catalog-v1.js",
+      "master": "e42b7712841837604fd15ecfe57c83f0b038dd81",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/catalog/catalog-view.php",
+      "master": "806010f862aab8a1b081270eca4c0b21892ede86",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/.htaccess",
+      "master": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/catalog.json",
+      "master": "06ea4099fbe9c6b90b8ce5059fa853b170f6868e",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/commerce-core.php",
+      "master": "1128d45f978083d37b96d0dfaa9eaeefba1b3383",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/locales.json",
+      "master": "d3dd2f4f6dbf2d445507a6cbfd3ed45f2726d531",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/paypal-client.php",
+      "master": "74584de5aaf4c8fa285a7b7bddeb14f752022733",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/shipping.json",
+      "master": "5feb6f81d9812fc9994c6dcc9e925f3fd3f4634a",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/shop-core.php",
+      "master": "8a2d24f35ccf5920295a503d9b71a2a901b07e0a",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/shop-runtime.php",
+      "master": "9acbcea09c938477dea7652071ae545972cdacec",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/commerce/shop.json",
+      "master": "ce35bc4b66235dd7acee88525c46014b9376c240",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/content/content-cli.php",
+      "master": "d6062433c748d8d1a6e42ab4dbfcb649c22b0569",
+      "local": "d6062433c748d8d1a6e42ab4dbfcb649c22b0569",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-core.php",
+      "master": "20fcbe65750d58fb4b07bc2b287a5f1c00041007",
+      "local": "20fcbe65750d58fb4b07bc2b287a5f1c00041007",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-editor.php",
+      "master": "c596731c494d3807fe4865531070e4482eb2c314",
+      "local": "c596731c494d3807fe4865531070e4482eb2c314",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-markdown.php",
+      "master": "a0cfba9f177cc04c0231bb61b1f8164dc01cd662",
+      "local": "a0cfba9f177cc04c0231bb61b1f8164dc01cd662",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-media.php",
+      "master": "44e11ba8345ba37046a345c1bab2f5f0a14aae0e",
+      "local": "44e11ba8345ba37046a345c1bab2f5f0a14aae0e",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-pages.php",
+      "master": "ad1ed12b9db490f5ed9c7f71415df9d7e7880e32",
+      "local": "ad1ed12b9db490f5ed9c7f71415df9d7e7880e32",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-preview.php",
+      "master": "a344f14d87fa7b024cfbec6d1915658773b207c6",
+      "local": "a344f14d87fa7b024cfbec6d1915658773b207c6",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-promote-api.php",
+      "master": "f61a85ba1b42e73b13fb666dd26d65c0327383a6",
+      "local": "f61a85ba1b42e73b13fb666dd26d65c0327383a6",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-promote.php",
+      "master": "a310ed3140bb7d7246a160150e2d3b35fca3991f",
+      "local": "a310ed3140bb7d7246a160150e2d3b35fca3991f",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-publish.php",
+      "master": "081968c6ccf0e1e54ca2abc135313fa568651881",
+      "local": "081968c6ccf0e1e54ca2abc135313fa568651881",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-schema.php",
+      "master": "90cd71e355ba288d050372e1b15a9eb58fda2183",
+      "local": "90cd71e355ba288d050372e1b15a9eb58fda2183",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-search.php",
+      "master": "95858d73ed2bf7f1f07948fa499932e4d6b2c468",
+      "local": "95858d73ed2bf7f1f07948fa499932e4d6b2c468",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/content-store.php",
+      "master": "1b5e435ebbc6537b4896e128c35f66cbadec8042",
+      "local": "1b5e435ebbc6537b4896e128c35f66cbadec8042",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/editor-http.php",
+      "master": "4ec35eea3e03a98a977732a57146865ab63406be",
+      "local": "4ec35eea3e03a98a977732a57146865ab63406be",
+      "status": "identical"
+    },
+    {
+      "path": "backend/content/promote-http.php",
+      "master": "72d471aca2e24b3230c7eece9c8bfe8aa7f54e43",
+      "local": "72d471aca2e24b3230c7eece9c8bfe8aa7f54e43",
+      "status": "identical"
+    },
+    {
+      "path": "backend/dashboard-v020.css",
+      "master": "293b19853d3b6930970744d663b7526065e246f2",
+      "local": "293b19853d3b6930970744d663b7526065e246f2",
+      "status": "identical"
+    },
+    {
+      "path": "backend/dashboard-v020.js",
+      "master": "34058e75f825d390acad4184dca7fc7ae39c2d22",
+      "local": "ff5a12f6004c5aed65d59940b4ac648091dd9540",
+      "status": "different"
+    },
+    {
+      "path": "backend/dashboard-view.php",
+      "master": "14f74aa8fe48e1bd477feef111ee76f1e6558c3d",
+      "local": "d6536806f215456844b3a6127c35135f415e2655",
+      "status": "different"
+    },
+    {
+      "path": "backend/db-check.php",
+      "master": "736e5d504ff509cec08d0ebf0a336edba27f1c14",
+      "local": "95118297e3d48025ea85ebc794fa5891f65a2754",
+      "status": "different"
+    },
+    {
+      "path": "backend/editor/tps-editor-boot.js",
+      "master": "2bad107ed0ee139e9090adc4bd97ae1dabef2066",
+      "local": "2bad107ed0ee139e9090adc4bd97ae1dabef2066",
+      "status": "identical"
+    },
+    {
+      "path": "backend/editor/tps-editor.css",
+      "master": "4b2d1eed516d50d0dfd31a9fc6f3f5badd922f34",
+      "local": "4b2d1eed516d50d0dfd31a9fc6f3f5badd922f34",
+      "status": "identical"
+    },
+    {
+      "path": "backend/editor/tps-editor.js",
+      "master": "9fe3427c0c01cfe85fb63ba4d8742076b2ee0d02",
+      "local": "9fe3427c0c01cfe85fb63ba4d8742076b2ee0d02",
+      "status": "identical"
+    },
+    {
+      "path": "backend/i18n-en.php",
+      "master": "43a4a659bb6e06770fe453dc6e2a0976581340a7",
+      "local": "0e174344b9b28e2d2a8c0536334fbbf629d34c89",
+      "status": "different"
+    },
+    {
+      "path": "backend/i18n.php",
+      "master": "4c861cb3877965265cce18b58182ca3a0d5fd465",
+      "local": "4c861cb3877965265cce18b58182ca3a0d5fd465",
+      "status": "identical"
+    },
+    {
+      "path": "backend/image-variants.php",
+      "master": "314cecccef1fb4a584485d1af09abac7eeaa4559",
+      "local": "314cecccef1fb4a584485d1af09abac7eeaa4559",
+      "status": "identical"
+    },
+    {
+      "path": "backend/index.php",
+      "master": "0ec6b19ed4b4b6ecfa405ffe660e7ecea34e41fc",
+      "local": "9351809bdf685ecb4318a7b01ac9afa065487051",
+      "status": "different"
+    },
+    {
+      "path": "backend/invite-notice-v02381.js",
+      "master": "5a5a16d007190aa2260168a5e7ae8ce8619fbdcf",
+      "local": "5a5a16d007190aa2260168a5e7ae8ce8619fbdcf",
+      "status": "identical"
+    },
+    {
+      "path": "backend/operational-auth.php",
+      "master": "134cdc63faef6c5ffb827f027fcc7861fb51e72f",
+      "local": "08d58eb4fe77c976871cac599259308c76b96662",
+      "status": "different"
+    },
+    {
+      "path": "backend/operational-view.php",
+      "master": "f05403b09f32956d6914dd9f9c3b7b0b55c56bfa",
+      "local": "175810093c216798d457f01070ce44cc13b2e7d3",
+      "status": "different"
+    },
+    {
+      "path": "backend/plugin-manager.php",
+      "master": "a640ae98bcdcaebd1d9e10d8e52191d321c89582",
+      "local": "a640ae98bcdcaebd1d9e10d8e52191d321c89582",
+      "status": "identical"
+    },
+    {
+      "path": "backend/plugin-runtime.php",
+      "master": "8dba02eb199c7f2c640cad9ac83c4c0fa28495c7",
+      "local": "8dba02eb199c7f2c640cad9ac83c4c0fa28495c7",
+      "status": "identical"
+    },
+    {
+      "path": "backend/plugin-session.php",
+      "master": "9e91c9c1b3accb16b0ed55a15f18dcdef52e9b67",
+      "local": "9e91c9c1b3accb16b0ed55a15f18dcdef52e9b67",
+      "status": "identical"
+    },
+    {
+      "path": "backend/plugin-switch-v1.css",
+      "master": "892247a54a9e545719d0d50fd30db1994a6513fe",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/preflight.php",
+      "master": "7b3c3abe2a8781d54eadd43b4442f0de2cf76634",
+      "local": "336d37be558d71c401335a9a311bfaf1cae7b53d",
+      "status": "different"
+    },
+    {
+      "path": "backend/promote-api.php",
+      "master": "31e8bcce13d025d2cca17b73917203fecbdc827c",
+      "local": "31e8bcce13d025d2cca17b73917203fecbdc827c",
+      "status": "identical"
+    },
+    {
+      "path": "backend/promote-v2.css",
+      "master": "3288ef0d21891d8e332972ec004df6a92a6136ba",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/pudo/.htaccess",
+      "master": "28474b7f167fab3c6c2d6734822a0af5da071c6d",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/pudo/api.php",
+      "master": "eac8c0832f5ea8b307f035c10486ba493190b0e6",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/pudo/locker-season.php",
+      "master": "9f48f053a05a5c5f68415e97c9daf07e022d4642",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/pudo/pudo-core.php",
+      "master": "a690bc7ac0d2d09721b9cefdeb5c57b2aad41e11",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/pudo/sync.php",
+      "master": "8e7cd64fccf48eab823fc5fbb8a98b876d0c6b52",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/rbac-core.php",
+      "master": "317bca8a445c8a175b3c028208aaa4485a1149f0",
+      "local": "b0c3846f1f99010aca9d7ff12209aaf94f3697a6",
+      "status": "different"
+    },
+    {
+      "path": "backend/recovery-guide.css",
+      "master": "58fec34196be47bf31bcd507eff5aa97c7665036",
+      "local": "58fec34196be47bf31bcd507eff5aa97c7665036",
+      "status": "identical"
+    },
+    {
+      "path": "backend/recovery-guide.php",
+      "master": "495e493838c050193a9c651420e09a7f410d5800",
+      "local": "97b42d7053689d673a06ccc2482d12a0651c60da",
+      "status": "different"
+    },
+    {
+      "path": "backend/release/release-core.php",
+      "master": "130e406e7450f75c9a556d3544629d12cf6447aa",
+      "local": "130e406e7450f75c9a556d3544629d12cf6447aa",
+      "status": "identical"
+    },
+    {
+      "path": "backend/release/release-http.php",
+      "master": "7c60f7e400b1eb9e340252b35ac4758c5cff06db",
+      "local": "7c60f7e400b1eb9e340252b35ac4758c5cff06db",
+      "status": "identical"
+    },
+    {
+      "path": "backend/responsive-v1.css",
+      "master": "37cd21c3e15df664d153dfc268e8dad94477eab9",
+      "local": "37cd21c3e15df664d153dfc268e8dad94477eab9",
+      "status": "identical"
+    },
+    {
+      "path": "backend/search.php",
+      "master": "9ed4148f8f4923e213a73c81d8042cf521037346",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/security/tps-security.php",
+      "master": "48de1d75d765364298596e57c39d258e7dc2ded3",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/shipping/inpost-shipping.php",
+      "master": "36f40b340eb2018600a56da4661f345d07b720bb",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/shipping/shipping-actions.php",
+      "master": "ad51609a1b5d82709c132b25f57d25725d012790",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/shipping/shipping-view.php",
+      "master": "8187d8f10e499d35972b2e91d5133f81e9a4d1ce",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/shop/api.php",
+      "master": "a3a4ccd3e2a1627562574fde9486da26596316f4",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/site-config.php",
+      "master": "1e6fb53ad5e61c84c9e5566c06d47a14004eb3c7",
+      "local": "1e6fb53ad5e61c84c9e5566c06d47a14004eb3c7",
+      "status": "identical"
+    },
+    {
+      "path": "backend/smtp-core.php",
+      "master": "1af305351fb275ab7ffc4c60aa10d1bf2e83ad34",
+      "local": "ea4bb17795c42d4f7991dd3f1c43f6baab79ced2",
+      "status": "different"
+    },
+    {
+      "path": "backend/smtp-feedback-v1.js",
+      "master": "9122dd8362e81b2a119ca7ee3cb0bfaad417a83e",
+      "local": "9122dd8362e81b2a119ca7ee3cb0bfaad417a83e",
+      "status": "identical"
+    },
+    {
+      "path": "backend/social/.htaccess",
+      "master": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/staff-forms-v1.css",
+      "master": "04c437b9c130d96dd29c085d7475f860d43c4edb",
+      "local": "04c437b9c130d96dd29c085d7475f860d43c4edb",
+      "status": "identical"
+    },
+    {
+      "path": "backend/staff-management.php",
+      "master": "f45e820d6bc501587adff30b966bc1d69de28ce1",
+      "local": "8f20f4719b9bda14c69e520094204c1314ba03a7",
+      "status": "different"
+    },
+    {
+      "path": "backend/staff-notice-v1.js",
+      "master": "f0b8f443c30e6518f83858a427542f227306b00e",
+      "local": "f0b8f443c30e6518f83858a427542f227306b00e",
+      "status": "identical"
+    },
+    {
+      "path": "backend/staff-profile.php",
+      "master": "b5c4d499608c6efd200379ee4e4f9f14288a9b54",
+      "local": "7930d66478a6d1b3369e2c1417126c0dac082397",
+      "status": "different"
+    },
+    {
+      "path": "backend/staff-recovery-view.php",
+      "master": "90d0bfafbf4d451a49238908e4eb263ce30e9a52",
+      "local": "e481bac87752f56a431efd44fa0cf64e10189e5d",
+      "status": "different"
+    },
+    {
+      "path": "backend/staff-recovery.php",
+      "master": "b7b87bc5707e484d84ba631047170f71b6561da9",
+      "local": "28c2b6dfd0683b06a945cc27e0f1eda338e24623",
+      "status": "different"
+    },
+    {
+      "path": "backend/staff-sessions.php",
+      "master": "60a96e95f1cfcd8ae56741fc6343a0ac79c6a5eb",
+      "local": "ef65ed5c5cd05f30ac368611e0d74a1315eda6e9",
+      "status": "different"
+    },
+    {
+      "path": "backend/staff-state.php",
+      "master": "7dfd191cbef94e0558d59b4eee2ddd1053366792",
+      "local": "6e86447a579435a08d04c0e9a558f5ad75a5eb13",
+      "status": "different"
+    },
+    {
+      "path": "backend/tools/.htaccess",
+      "master": "86294e0d7ef6f5ae8c79d9364c18f7fa1a003fe6",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/tools/backup-run.php",
+      "master": "a7d934fb5de25670ea9a2991db6e36a13fbecae6",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/tools/content-run.php",
+      "master": "27ead60f357886701683f7505ed62abd4cbe423e",
+      "local": "27ead60f357886701683f7505ed62abd4cbe423e",
+      "status": "identical"
+    },
+    {
+      "path": "backend/tools/cron.php",
+      "master": "5347de5da00aec4af5500269d81db046cab23a89",
+      "local": "5347de5da00aec4af5500269d81db046cab23a89",
+      "status": "identical"
+    },
+    {
+      "path": "backend/tools/identity-copy-lib.php",
+      "master": "2a647f45e2d3d26d79887e6ac5d010392a8bbc2c",
+      "local": "2a647f45e2d3d26d79887e6ac5d010392a8bbc2c",
+      "status": "identical"
+    },
+    {
+      "path": "backend/tools/identity-copy.php",
+      "master": "13344200ef17b9e6ee66b53fc2e225ba357422f9",
+      "local": "13344200ef17b9e6ee66b53fc2e225ba357422f9",
+      "status": "identical"
+    },
+    {
+      "path": "backend/tools/smtp-check.php",
+      "master": "21fd234f61d8dbe266cff078d9e3d74e13502e8a",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/totp-qr-entry.mjs",
+      "master": "1b3f2474c053ec6bc2d030638a7ba456c334737a",
+      "local": "1b3f2474c053ec6bc2d030638a7ba456c334737a",
+      "status": "identical"
+    },
+    {
+      "path": "backend/username-policy.php",
+      "master": "da6a0edc37beb31ca4d98a34727b5e303bc95536",
+      "local": null,
+      "status": "missing"
+    },
+    {
+      "path": "backend/webcore-ui-v100.css",
+      "master": "5d11077ae01791de07324c82e920443479bb4d90",
+      "local": "a1c36920fdd996a9dc71eeeba61266596f05b174",
+      "status": "different"
+    },
+    {
+      "path": "backend/webcore-ui-v100.js",
+      "master": "d4814bb392b0b3110e6a1f3d2bd2e114ab889df6",
+      "local": "d4814bb392b0b3110e6a1f3d2bd2e114ab889df6",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/plugin-files-manifest.py",
+      "master": "7c431c00ff39122b0c8b683addec19dfb69f9403",
+      "local": "7c431c00ff39122b0c8b683addec19dfb69f9403",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/.htaccess",
+      "master": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "local": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/CHANGELOG.md",
+      "master": "684368d5d73ed9b2b24e1146887d3970500e68a8",
+      "local": "684368d5d73ed9b2b24e1146887d3970500e68a8",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/README.md",
+      "master": "7a861c17efa66490b74af19ecfd8ad457276da2f",
+      "local": "7a861c17efa66490b74af19ecfd8ad457276da2f",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/assets/images.css",
+      "master": "795909daec7d47300e5df270a59dd62e21d9091f",
+      "local": "795909daec7d47300e5df270a59dd62e21d9091f",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/src/Audit.php",
+      "master": "c910ae5379b4f19603ccb183523fda359111677b",
+      "local": "c910ae5379b4f19603ccb183523fda359111677b",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/src/Db.php",
+      "master": "e6f55c30eaa2edbcf348c0219eb1f9ed5480295d",
+      "local": "e6f55c30eaa2edbcf348c0219eb1f9ed5480295d",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/src/Encoder.php",
+      "master": "2447ea9973db92b5a41969e8146984a438a88997",
+      "local": "2447ea9973db92b5a41969e8146984a438a88997",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/src/Optimizer.php",
+      "master": "244ea082d3861b7acc16477846e6351c01d029c8",
+      "local": "244ea082d3861b7acc16477846e6351c01d029c8",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/src/panels.php",
+      "master": "9e421820b8ef1a54273a10f69602131b69e7b3b0",
+      "local": "9e421820b8ef1a54273a10f69602131b69e7b3b0",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/src/plugin.php",
+      "master": "163ab841993f5b6d75b01b7e68d921cb87078c34",
+      "local": "163ab841993f5b6d75b01b7e68d921cb87078c34",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/tests/PluginTest.php",
+      "master": "d95586bc7f82204655aa98b9df3353085e5fb89d",
+      "local": "d95586bc7f82204655aa98b9df3353085e5fb89d",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-image-optimizer/twc-plugin.json",
+      "master": "1d9163d5d2be9cf9d482ced90a6f4f6d888c6783",
+      "local": "1d9163d5d2be9cf9d482ced90a6f4f6d888c6783",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/.htaccess",
+      "master": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "local": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/CHANGELOG.md",
+      "master": "b6544c7021143999f0f5d2dc2d123cbb713f2988",
+      "local": "b6544c7021143999f0f5d2dc2d123cbb713f2988",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/README.md",
+      "master": "a5202181d5af441da0909d136a0e82575a927698",
+      "local": "a5202181d5af441da0909d136a0e82575a927698",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/channels.json",
+      "master": "74ccfea49395adb6b639fbab54c05b963a206f19",
+      "local": "74ccfea49395adb6b639fbab54c05b963a206f19",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/Auto.php",
+      "master": "b236fd8ce6ec8202e33f82cce9ebbe326dee549e",
+      "local": "b236fd8ce6ec8202e33f82cce9ebbe326dee549e",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/Newsletter.php",
+      "master": "15bfae675f1f5d5f2e63c083e052189c00d66c96",
+      "local": "15bfae675f1f5d5f2e63c083e052189c00d66c96",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/Social.php",
+      "master": "ae3e53517d9573ede8660b4e5a7e7126b866c612",
+      "local": "ae3e53517d9573ede8660b4e5a7e7126b866c612",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/http.php",
+      "master": "fa6af7696a1bfd19d4248823cf074ffcb2381239",
+      "local": "fa6af7696a1bfd19d4248823cf074ffcb2381239",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/operational.php",
+      "master": "9eac29d1d6a09584522cc1ce5b5ae485e38483b6",
+      "local": "9eac29d1d6a09584522cc1ce5b5ae485e38483b6",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/panel.php",
+      "master": "ce01258e22cc4d040ba8da97a401706939971401",
+      "local": "ce01258e22cc4d040ba8da97a401706939971401",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/src/plugin.php",
+      "master": "666922523521b90dfa2b1c806cf3d2499aa9754c",
+      "local": "666922523521b90dfa2b1c806cf3d2499aa9754c",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/tests/CampaignTest.php",
+      "master": "11d7508a95f138af43335c38645d65e6cadc16b7",
+      "local": "11d7508a95f138af43335c38645d65e6cadc16b7",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/tests/NewsletterTest.php",
+      "master": "b79aaa8cb8e35d2c2115b5314918827819bf5021",
+      "local": "b79aaa8cb8e35d2c2115b5314918827819bf5021",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/tests/PluginTest.php",
+      "master": "88b70c042a1bab0b144c7a2f01c12d8d9531b4f3",
+      "local": "88b70c042a1bab0b144c7a2f01c12d8d9531b4f3",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/tests/SocialTest.php",
+      "master": "7c15affa55fa00dcc1d0732bb6fb787bd1c13106",
+      "local": "7c15affa55fa00dcc1d0732bb6fb787bd1c13106",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/tests/fixtures/social-package.json",
+      "master": "13da94459133239c9abe76b38fe6f57322eede17",
+      "local": "13da94459133239c9abe76b38fe6f57322eede17",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-newsletter-social/twc-plugin.json",
+      "master": "3e1c375650c46784491e21559bd2bde47c271cce",
+      "local": "3e1c375650c46784491e21559bd2bde47c271cce",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/.htaccess",
+      "master": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "local": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/CHANGELOG.md",
+      "master": "8c579af232bcbfb78d200563c92edb7bb063f128",
+      "local": "8c579af232bcbfb78d200563c92edb7bb063f128",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/README.md",
+      "master": "abbe21c2c6b212dc4dd57f080931cb735125a745",
+      "local": "abbe21c2c6b212dc4dd57f080931cb735125a745",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/assets/seo.css",
+      "master": "f8bca1e5ad3d0604f3f05185d0752921bb70ede7",
+      "local": "f8bca1e5ad3d0604f3f05185d0752921bb70ede7",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/AccessLog.php",
+      "master": "4a7036b1b68871af0a5021610b629dc617c2d214",
+      "local": "4a7036b1b68871af0a5021610b629dc617c2d214",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/Db.php",
+      "master": "3a10b2ac3d6baa7fa07ba4271afe68efc43a661c",
+      "local": "3a10b2ac3d6baa7fa07ba4271afe68efc43a661c",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/Manager.php",
+      "master": "eb7f50000582de33e5df52292934be81ab8048ef",
+      "local": "eb7f50000582de33e5df52292934be81ab8048ef",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/Providers.php",
+      "master": "ade456d15347e8e823f1321d8560b6667fd35316",
+      "local": "ade456d15347e8e823f1321d8560b6667fd35316",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/Report.php",
+      "master": "eeb4c9376a1b7dea62faa8b5012d14ed20cc3390",
+      "local": "eeb4c9376a1b7dea62faa8b5012d14ed20cc3390",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/SearchConsole.php",
+      "master": "3d2923671089238a265a544147f4a61caaf1aa92",
+      "local": "3d2923671089238a265a544147f4a61caaf1aa92",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/SiteHealth.php",
+      "master": "73a6bc7fe61c76c2963b4e5a8f75ed62af84425b",
+      "local": "73a6bc7fe61c76c2963b4e5a8f75ed62af84425b",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/Ui.php",
+      "master": "ea27a77ce3a9054d08e8c27c9660c9bcb3a8f2e8",
+      "local": "ea27a77ce3a9054d08e8c27c9660c9bcb3a8f2e8",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/panels.php",
+      "master": "8c74bdb56f2c0108bc72bceae94a597ed041bc34",
+      "local": "8c74bdb56f2c0108bc72bceae94a597ed041bc34",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/src/plugin.php",
+      "master": "a47ec962615682f471f635eb255b85b183d936bb",
+      "local": "a47ec962615682f471f635eb255b85b183d936bb",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/tests/PluginTest.php",
+      "master": "8021761ef18ba04e8a5b9b31a9943ade07b31988",
+      "local": "8021761ef18ba04e8a5b9b31a9943ade07b31988",
+      "status": "identical"
+    },
+    {
+      "path": "tps/plugins/tps-seo-manager/twc-plugin.json",
+      "master": "5d3b91010dc205a5416f8fc1c9959557f9a6ba86",
+      "local": "5d3b91010dc205a5416f8fc1c9959557f9a6ba86",
+      "status": "identical"
+    }
+  ],
+  "exact_paths": [
+    "backend/content",
+    "backend/editor",
+    "backend/image-variants.php",
+    "backend/plugin-runtime.php",
+    "backend/plugin-session.php",
+    "backend/plugin-manager.php",
+    "backend/release",
+    "backend/tools/content-run.php",
+    "backend/tools/cron.php",
+    "backend/tools/identity-copy-lib.php",
+    "backend/tools/identity-copy.php",
+    "scripts/plugin-files-manifest.py",
+    "tps/plugins/tps-image-optimizer",
+    "tps/plugins/tps-newsletter-social",
+    "tps/plugins/tps-seo-manager"
+  ]
+}
