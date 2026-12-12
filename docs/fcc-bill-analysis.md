@@ -1,0 +1,2 @@
+# FCC 0.2.4 — analisi bolletta
+Rapido predefinito, Approfondito a scelta. Consumi annui separati dai consumi del periodo della bolletta. IVA 22% predefinita, 10% selezionabile. Rapido: netto/consumi del periodo; Approfondito: (netto - quota fissa - quota potenza)/consumi periodo. Quote del periodo IVA esclusa, riproporzionate ai consumi annuali per coerenza con la proiezione della spesa; stima, non consuntivo. Energia reattiva esclusa dai campi. Nessun aggiornamento geografico. Solo staging.

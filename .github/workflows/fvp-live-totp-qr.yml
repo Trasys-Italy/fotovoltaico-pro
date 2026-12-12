@@ -1,0 +1,61 @@
+name: Publish the FVP TOTP QR bundle
+on:
+  push:
+    branches: [feature/fvp-twc-cutover]
+    paths: ['.github/workflows/fvp-live-totp-qr.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fvp-live-totp-qr
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sh scripts/build-totp-qr.sh "$RUNNER_TEMP/totp-qr-v1.js"
+      - name: Publish only the missing bundle over production FTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PRODUCTION_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PRODUCTION_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "$FTP_SERVER" = ns800.seeoux.com
+          test "$FTP_USERNAME" = deploy-production@fotovoltaicopro.it
+          test -n "$FTP_PASSWORD"
+
+          work="$RUNNER_TEMP"
+          url="https://fotovoltaicopro.it/backend/totp-qr-v1.js?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          status=$(curl -sS --max-time 30 -o "$work/live-qr" -w '%{http_code}' "$url")
+          if [[ "$status" == 200 ]]; then
+            cmp "$work/totp-qr-v1.js" "$work/live-qr"
+          else
+            test "$status" = 404
+            ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 15 --max-time 60 --user "$FTP_USERNAME:$FTP_PASSWORD")
+            base="ftp://$FTP_SERVER:21"
+            "${ftp[@]}" --output /dev/null "$base/backend/index.php"
+            if "${ftp[@]}" --output "$work/existing-qr" "$base/backend/totp-qr-v1.js"; then
+              echo "::error::Bundle exists over FTPS but is not served over HTTPS."
+              exit 1
+            else
+              test "$?" -eq 78
+            fi
+            temp=".totp-qr-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tmp"
+            "${ftp[@]}" --upload-file "$work/totp-qr-v1.js" "$base/backend/$temp"
+            "${ftp[@]}" --output "$work/ftps-qr" "$base/backend/$temp"
+            cmp "$work/totp-qr-v1.js" "$work/ftps-qr"
+            "${ftp[@]}" --quote "RNFR /backend/$temp" --quote "RNTO /backend/totp-qr-v1.js" --output /dev/null "$base/backend/index.php"
+          fi
+
+          mime=$(curl -fsS --max-time 30 --output "$work/live-qr" -w '%{content_type}' "$url&verify=1")
+          case "$mime" in
+            application/javascript*|text/javascript*) ;;
+            *) echo "::error::Unexpected JavaScript MIME type: $mime"; exit 1 ;;
+          esac
+          cmp "$work/totp-qr-v1.js" "$work/live-qr"
+          curl -fsS --max-time 30 --output /dev/null https://fotovoltaicopro.it/backend/

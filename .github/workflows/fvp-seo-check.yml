@@ -1,0 +1,24 @@
+name: Verify Fotovoltaico Pro SEO
+on:
+  push:
+    branches: [fix/fvp-seo-domain]
+  pull_request:
+    paths:
+      - 'tps/plugins/tps-seo-manager/**'
+      - '.github/workflows/fvp-seo-check.yml'
+permissions:
+  contents: read
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, mbstring, pdo_sqlite, sodium
+      - name: Test SEO Manager and operational dashboard
+        run: |
+          find tps/plugins/tps-seo-manager -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tps/plugins/tps-seo-manager/tests/PluginTest.php
+          php tests/plugin-dashboard.php

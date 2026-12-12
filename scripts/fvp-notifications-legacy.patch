@@ -1,0 +1,80 @@
+--- a/backend/operational-workspaces.php
++++ b/backend/operational-workspaces.php
+@@ -118,7 +118,7 @@
+         http_response_code(405);
+         exit;
+     }
+-    require_once __DIR__ . '/lead-capture/core.php';
++    require_once __DIR__ . '/lead-capture/delivery.php';
+     $key = keyRead($dir);
+     leadSchema($pdo);
+     $page = filter_var($_GET['pagina'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100000]]) ?: 1;
+@@ -128,6 +128,7 @@
+     if ($area === 'tcrm') {
+         fvpCrmSchema($pdo);
+         $canAssign = fvpCrmCanAssign($account);
++        $canManageNotifications = roleAllows($account['role_id'], 'crm.manage');
+         $filters = fvpCrmFilters($_GET, $canAssign);
+         $pageUrl = static fn(int $number): string => '?' . http_build_query([...array_filter($filters), 'pagina' => $number]);
+         if ($method === 'POST') {
+@@ -136,7 +137,21 @@
+                 exit('Operazione non autorizzata.');
+             }
+             try {
+-                if (($_POST['action'] ?? '') === 'import_native') {
++                if (($_POST['action'] ?? '') === 'save_notifications') {
++                    if (!$canManageNotifications) throw new DomainException();
++                    leadSaveNotificationRecipient($pdo, $_POST['notification_email'] ?? null);
++                    $_SESSION['crm_notice'] = 'Destinatario delle notifiche salvato.';
++                } elseif (($_POST['action'] ?? '') === 'test_notification') {
++                    if (!$canManageNotifications) throw new DomainException();
++                    try {
++                        $smtp = leadSmtp(webCorePrivateDir(WEB_CORE_ENVIRONMENT), $key);
++                        smtpSendText($smtp, leadNotificationRecipient($pdo), '[TEST] Trasys CRM - Notifiche lead',
++                            'Messaggio di prova richiesto dalle opzioni di Trasys CRM.');
++                        $_SESSION['crm_notice'] = 'Email di prova accettata dal server SMTP. Verifica la ricezione nella casella.';
++                    } catch (Throwable $error) {
++                        $_SESSION['crm_notice'] = smtpSafeError($error);
++                    }
++                } elseif (($_POST['action'] ?? '') === 'import_native') {
+                     if (!$canAssign) throw new DomainException();
+                     $file = $_FILES['leads'] ?? [];
+                     if (($file['error'] ?? null) !== UPLOAD_ERR_OK || ($file['size'] ?? 0) > 500000
+@@ -165,6 +180,12 @@
+             header('Location: /tcrm/' . $pageUrl($page), true, 303);
+             exit;
+         }
++        if ($canManageNotifications) {
++            $notificationEmail = leadNotificationRecipient($pdo);
++            $notificationStates = $pdo->query("SELECT smtp_state, COUNT(*) FROM fvp_leads
++                WHERE is_test=0 AND smtp_state IN ('pending','failed','sent') GROUP BY smtp_state")
++                ->fetchAll(PDO::FETCH_KEY_PAIR);
++        }
+         $notice = $_SESSION['crm_notice'] ?? null;
+         unset($_SESSION['crm_notice']);
+         $staff = [];
+--- a/backend/operational-workspace-view.php
++++ b/backend/operational-workspace-view.php
+@@ -23,6 +23,22 @@
+ <h1><?= e($titled[$area]) ?></h1>
+ <?php if ($area === 'tcrm'): ?>
+ <p>Richieste aziendali dal sito e dalle campagne</p>
++<?php if (!empty($canManageNotifications)): ?>
++<details>
++<summary>Opzioni · Notifiche lead</summary>
++<form method="post" class="workspace-filters">
++<input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
++<label>Email per le notifiche dei lead
++<input type="email" name="notification_email" value="<?= e($notificationEmail) ?>" required maxlength="254">
++</label>
++<button name="action" value="save_notifications">Salva destinatario</button>
++<button name="action" value="test_notification" formnovalidate>Prova sul destinatario salvato</button>
++</form>
++<p>Avvisi accettati dal server email: <?= (int) ($notificationStates['sent'] ?? 0) ?>.
++In attesa: <?= (int) ($notificationStates['pending'] ?? 0) ?>.
++Non riusciti: <?= (int) ($notificationStates['failed'] ?? 0) ?>.</p>
++</details>
++<?php endif; ?>
+ <?php if ($canAssign): ?>
+ <details>
+ <summary>Importa richieste da una campagna</summary>

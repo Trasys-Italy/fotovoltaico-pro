@@ -1,0 +1,1 @@
+FCC 0.3.32: protected product metadata dropdown and exact quote lookup; nearest configuration preselected only for reference. Explicit apply requires matching power, price and no added connection cost. Actual DB and administrator import require authenticated staging verification. Manual conditions retained. Synthetic CI fixtures only.

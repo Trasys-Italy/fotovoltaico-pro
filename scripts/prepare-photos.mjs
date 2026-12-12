@@ -1,8 +1,8 @@
 import sharp from 'sharp';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile,copyFile} from 'node:fs/promises';
 const photos = [
   {
-    "name": "impianto-industriale",
+    "name": "fvp-hero-approvata-v2",
     "id": 29512491
   },
   {
@@ -36,11 +36,9 @@ const photos = [
 ];
 await mkdir('public/foto',{recursive:true});
 for (const [i,p] of photos.entries()) {
- const width=i===0?1200:720, height=i===0?900:450;
+ const width=i===0?1200:720, height=i===0?931:450;
  const url='https://images.pexels.com/photos/'+p.id+'/pexels-photo-'+p.id+'.jpeg?auto=compress&cs=tinysrgb&w='+width;
- const res=await fetch(url,{signal:AbortSignal.timeout(30000)});
- if(!res.ok) throw Error('Photo '+p.id+': HTTP '+res.status);
- const input=Buffer.from(await res.arrayBuffer());
+ const input=i===0?await readFile('assets/fvp-hero-approvata.webp'):await (async()=>{const res=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!res.ok) throw Error('Photo '+p.id+': HTTP '+res.status);return Buffer.from(await res.arrayBuffer());})();
  const budget=i===0?350000:180000;
  let buf;
  for(const scale of [1]) {
@@ -59,4 +57,9 @@ for (const [i,p] of photos.entries()) {
   if(variant.length>budget) throw Error('Variant exceeds budget: '+p.name);
   await writeFile('public/foto/'+p.name+'-'+w+'.webp',variant);
  }
+}
+
+// Preserve historical OG image and existing external references.
+for (const suffix of ['', '-480', '-800']) {
+  await copyFile('public/foto/fvp-hero-approvata-v2'+suffix+'.webp','public/foto/impianto-industriale'+suffix+'.webp');
 }

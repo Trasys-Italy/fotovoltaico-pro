@@ -16,11 +16,11 @@ function authenticatorIssuer(string $domain,string $role,string $environment,str
 }
 // Separate additive metadata table; existing credential tables stay unchanged.
 function nicknameSchema(PDO $pdo):void{
- $pdo->exec("CREATE TABLE IF NOT EXISTS fvp_user_nicknames (identity_type VARCHAR(16) NOT NULL,identity_id BIGINT UNSIGNED NOT NULL,nickname VARCHAR(96) NOT NULL,PRIMARY KEY(identity_type,identity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS twc_user_nicknames (identity_type VARCHAR(16) NOT NULL,identity_id BIGINT UNSIGNED NOT NULL,nickname VARCHAR(96) NOT NULL,PRIMARY KEY(identity_type,identity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 function nicknameRead(PDO $pdo,string $type,int $id):string{
- $q=$pdo->prepare('SELECT nickname FROM fvp_user_nicknames WHERE identity_type=? AND identity_id=?');$q->execute([$type,$id]);return (string)$q->fetchColumn();
+ $q=$pdo->prepare('SELECT nickname FROM twc_user_nicknames WHERE identity_type=? AND identity_id=?');$q->execute([$type,$id]);return (string)$q->fetchColumn();
 }
 function nicknameSave(PDO $pdo,string $type,int $id,string $nickname):void{
- $q=$pdo->prepare('INSERT INTO fvp_user_nicknames (identity_type,identity_id,nickname) VALUES (?,?,?) ON DUPLICATE KEY UPDATE nickname=?');$q->execute([$type,$id,$nickname,$nickname]);
+ $q=$pdo->prepare('INSERT INTO twc_user_nicknames (identity_type,identity_id,nickname) VALUES (?,?,?) ON DUPLICATE KEY UPDATE nickname=?');$q->execute([$type,$id,$nickname,$nickname]);
 }

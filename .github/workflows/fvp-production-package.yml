@@ -4,6 +4,9 @@ on:
     branches: [feature/fvp-twc-cutover]
     paths:
       - '.github/workflows/fvp-production-package.yml'
+      - 'scripts/publish-lead-capture.py'
+      - 'backend/smtp-core.php'
+      - 'backend/staff-management.php'
       - 'src/**'
       - 'public/**'
       - 'fcc-runtime/**'
@@ -14,6 +17,17 @@ on:
       - 'scripts/fcc-package-template.mjs'
       - 'astro.config.mjs'
       - 'package*.json'
+  pull_request:
+    branches: [feature/fvp-twc-cutover]
+    paths:
+      - '.github/workflows/fvp-production-package.yml'
+      - 'scripts/publish-lead-capture.py'
+      - 'backend/lead-capture/**'
+      - 'backend/operational-workspace*'
+      - 'tests/operational-workspaces.php'
+      - 'src/pages/richiedi-consulenza/**'
+      - 'src/**'
+      - 'backend/content/content-markdown.php'
   workflow_dispatch:
     inputs:
       transfer:
@@ -27,21 +41,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/feature/fvp-twc-cutover'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Verify both production FTPS connections
+        if: github.event_name != 'pull_request'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_PRODUCTION_USERNAME: ${{ secrets.FTP_PRODUCTION_USERNAME }}
           FTP_PRODUCTION_PASSWORD: ${{ secrets.FTP_PRODUCTION_PASSWORD }}
           FTP_PRODUCTION_INBOX_PASSWORD: ${{ secrets.FTP_PRODUCTION_INBOX_PASSWORD }}
+          NOTIFICATION_RELEASE: ${{ (github.event.head_commit.message == 'Publish Trasys CRM lead notifications' || github.event.head_commit.message == 'Publish staff invitation SMTP diagnostics') }}
         run: |
           set -euo pipefail
           test "$FTP_SERVER" = ns800.seeoux.com
           test "$FTP_PRODUCTION_USERNAME" = deploy-production@fotovoltaicopro.it
           test -n "$FTP_PRODUCTION_PASSWORD" && test -n "$FTP_PRODUCTION_INBOX_PASSWORD"
-          ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 60)
+          ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 60 --retry 3 --retry-all-errors --retry-max-time 60)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$NOTIFICATION_RELEASE" == true ]] && ! getent ahostsv4 "$FTP_SERVER" >/dev/null; then
+            ftp+=(--resolve "$FTP_SERVER:21:46.254.34.89")
+          fi
           "${ftp[@]}" --user "$FTP_PRODUCTION_USERNAME:$FTP_PRODUCTION_PASSWORD" \
             --output /dev/null "ftp://$FTP_SERVER:21/index.html"
           echo "Production document root is reachable over FTPS."
@@ -63,23 +83,36 @@ jobs:
           mkdir -p .tps-master
           cp -a "$RUNNER_TEMP/tps-master/tps/themes/tps-base" .tps-master/theme
           node -e "const p=require('./package.json');p.dependencies['@edomea/tps-theme']='file:.tps-master/theme';require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Prepare licensed homepage photographs
         run: |
-          npm install --no-save --package-lock=false sharp@0.34.5
           node scripts/prepare-photos.mjs
       - name: Lint and regression
         run: |
           find backend -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/rbac.php
           php tests/operational-auth.php
+          php tests/operational-workspaces.php
+          php -l public/tcrm/index.php
+          php -l public/smm/index.php
           php tests/fcc-access.php
           php tests/fcc-environments.php
           node tests/fcc.mjs
+      - name: Verify TPS Lead Capture with an isolated database
+        run: |
+          sudo systemctl start mysql
+          mysql --user=root --password=root <<'SQL'
+          CREATE DATABASE lead_test CHARACTER SET utf8mb4;
+          CREATE USER 'lead_test'@'localhost' IDENTIFIED BY 'lead_test';
+          GRANT ALL PRIVILEGES ON lead_test.* TO 'lead_test'@'localhost';
+          SQL
+          export LEAD_TEST_DSN='mysql:host=localhost;dbname=lead_test;charset=utf8mb4'
+          php tests/lead-capture.php
+          php tests/operational-workspaces.php
       - name: Generate and verify editorial seed
         run: |
           node scripts/content-export-md.mjs --out /tmp/content-seed.json
-          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const x=JSON.parse(fs.readFileSync('/tmp/content-seed.json')); assert.equal(x.collections.blog.length,8); assert.equal(x.collections.pages.length,0); assert.equal(x.collections.translations.length,0); assert(x.collections.blog.every(e=>e.data.title&&e.body&&e.source_hash));"
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const x=JSON.parse(fs.readFileSync('/tmp/content-seed.json')); assert.equal(x.collections.blog.length,9); assert.equal(x.collections.pages.length,0); assert.equal(x.collections.translations.length,0); assert(x.collections.blog.every(e=>e.data.title&&e.body&&e.source_hash));"
           php -r 'require "backend/content/content-core.php"; TpsContentStore::checkExport(json_decode(file_get_contents("/tmp/content-seed.json"),true,64,JSON_THROW_ON_ERROR));'
       - name: Build and verify public routes
         env:
@@ -87,6 +120,7 @@ jobs:
           PUBLIC_TPS_GEO_PILOT: "true"
         run: |
           npm run build
+          node scripts/check-public.mjs
           node scripts/editor-pages.mjs dist --out /tmp/pages-index.json
           node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const x=JSON.parse(fs.readFileSync('/tmp/content-seed.json')); for(const e of x.collections.blog)assert(fs.existsSync('dist/blog/'+e.id+'/index.html'));"
           node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const imgs=[...new Set(fs.readFileSync("dist/index.html","utf8").match(/\/foto\/[a-z0-9-]+\.webp/g))]; assert.equal(imgs.length,18); assert(imgs.includes("/foto/fvp-hero-approvata-v2.webp")); for(const img of imgs)assert(fs.statSync("dist"+img).size>0,img);'
@@ -98,7 +132,6 @@ jobs:
           PUBLIC_DEPLOY_ENV: production
           PUBLIC_TPS_GEO_PILOT: "true"
         run: |
-          node scripts/tps-geo-build.mjs
           node tests/tps-geo.mjs
           node scripts/fcc-package-template.mjs
           mkdir -p fcc-release
@@ -254,7 +287,7 @@ jobs:
           printf 'Verified %s production URLs.\n' "${#pages[@]}"
 
   publish-homepage:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/fvp-twc-cutover' && github.run_attempt == 1 && github.event.head_commit.message == 'Publish final approved homepage image and caption'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/fvp-twc-cutover' && github.run_attempt == 1 && (github.event.head_commit.message == 'Publish final approved homepage image and caption' || github.event.head_commit.message == 'Publish Fotovoltaico Pro brand claims and official contact links')
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -317,9 +350,47 @@ jobs:
           curl -fsS --max-time 30 --output "$backup/http" "https://fotovoltaicopro.it/?ui=$GITHUB_RUN_ID"
           grep -Fq 'fvp-home-20261208' "$backup/http"
           grep -Fq '/foto/fvp-hero-approvata-v2.webp' "$backup/http"
+          grep -Fq 'https://wa.me/393204715599' "$backup/http"
+          grep -Fq 'https://www.facebook.com/FotovoltaicoPRO.it/' "$backup/http"
+          grep -Fq 'Fotovoltaico Pro – Energia, Impresa, Futuro.' "$backup/http"
+          grep -Fq 'Trasforma il costo dell’energia in un’opportunità di crescita' "$backup/http"
           grep -Eq '<figcaption[^>]*>ENERGIA / IMPRESA / FUTURO</figcaption>' "$backup/http"
           for asset in foto/fvp-hero-approvata-v2.webp foto/fvp-hero-approvata-v2-480.webp foto/fvp-hero-approvata-v2-800.webp; do
             curl -fsS --max-time 30 --output "$backup/http-photo" "https://fotovoltaicopro.it/$asset"
             cmp "$asset" "$backup/http-photo"
           done
           echo "Homepage and all three versioned photographs verified over HTTPS."
+
+  publish-lead-capture:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/fvp-twc-cutover' && github.run_attempt == 1 && (github.event.head_commit.message == 'Publish TPS Lead Capture to Fotovoltaico Pro production' || github.event.head_commit.message == 'Publish Fotovoltaico Pro social campaign attribution' || github.event.head_commit.message == 'Publish Fotovoltaico Pro CRM and SMM workspaces' || github.event.head_commit.message == 'Publish Fotovoltaico Pro lead funnels' || github.event.head_commit.message == 'Register TPS CRM and SMM plugins in production' || github.event.head_commit.message == 'Publish Trasys CRM lead notifications' || github.event.head_commit.message == 'Publish staff invitation SMTP diagnostics')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fvp-produzione
+          path: ${{ runner.temp }}/lead-artifact
+      - name: Publish Lead Capture with FTPS readback and rollback
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PRODUCTION_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PRODUCTION_PASSWORD }}
+        run: |
+          unzip -q "$RUNNER_TEMP/lead-artifact/fvp-produzione.zip" -d "$RUNNER_TEMP/lead-public"
+          options=()
+          if [[ "$(git log -1 --format=%s)" == 'Publish Fotovoltaico Pro social campaign attribution' ]]; then
+            options+=(--form-only)
+          elif [[ "$(git log -1 --format=%s)" == 'Publish Fotovoltaico Pro CRM and SMM workspaces' ]]; then
+            options+=(--workspaces)
+          elif [[ "$(git log -1 --format=%s)" == 'Publish Fotovoltaico Pro lead funnels' ]]; then
+            options+=(--funnels)
+          elif [[ "$(git log -1 --format=%s)" == 'Register TPS CRM and SMM plugins in production' ]]; then
+            options+=(--plugin-catalog)
+          elif [[ "$(git log -1 --format=%s)" == 'Publish Trasys CRM lead notifications' ]]; then
+            options+=(--notifications)
+          elif [[ "$(git log -1 --format=%s)" == 'Publish staff invitation SMTP diagnostics' ]]; then
+            options+=(--staff-smtp)
+          fi
+          python3 scripts/publish-lead-capture.py "$RUNNER_TEMP/lead-public" "${options[@]}"

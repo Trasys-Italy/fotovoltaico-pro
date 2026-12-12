@@ -1,0 +1,184 @@
+---
+import Base from '@edomea/tps-theme/layouts/Base.astro';
+const fields = [
+  {name:'company', label:'Ragione sociale', required:true, max:140, autocomplete:'organization'},
+  {name:'municipality', label:'Comune della sede operativa', required:true, max:100},
+  {name:'province', label:'Provincia della sede operativa (sigla)', required:true, max:2},
+  {name:'full_name', label:'Nome e cognome del referente', required:true, max:120, autocomplete:'name'},
+  {name:'phone', label:'Telefono', type:'tel', required:true, max:40, autocomplete:'tel'},
+  {name:'email', label:'Email aziendale', type:'email', required:true, max:254, autocomplete:'email'},
+];
+---
+<Base lang="it" title="Consulenza fotovoltaica per aziende | Fotovoltaico Pro"
+  description="Richiedi una valutazione per la tua impresa. Analizziamo consumi, fattibilità dell’impianto e risparmi stimati.">
+  <section class="wrap consultation">
+    <div class="lead-overview">
+      <h1>Scopri quanto può risparmiare la tua azienda</h1>
+      <ol>
+        <li>Lascia i recapiti della tua azienda.</li>
+        <li>Ti chiamiamo per capire cosa ti serve e concordare un appuntamento.</li>
+        <li>In sede valutiamo consumi, copertura e potenziale risparmio.</li>
+      </ol>
+    </div>
+    <div>
+      <p id="lead-status" role="status" tabindex="-1"></p>
+      <noscript><p>Attiva JavaScript per inviare il modulo, oppure scrivi a <a href="mailto:info@fotovoltaicopro.it">info@fotovoltaicopro.it</a>.</p></noscript>
+      <form id="lead-form" method="post" action="/backend/lead-capture/submit.php" hidden>
+        <h2>Richiedi una valutazione</h2>
+        <p>I campi contrassegnati con * sono obbligatori.</p>
+        <div class="lead-fields">
+          {fields.map((field) => <div>
+            <label for={field.name}>{field.label}{field.required && ' *'}</label>
+            <input id={field.name} name={field.name} required={field.required} maxlength={field.max}
+              type={field.type ?? 'text'} autocomplete={field.autocomplete} aria-describedby={field.name + '-error'} />
+            <span class="field-error" id={field.name + '-error'}></span>
+          </div>)}
+        </div>
+        <div hidden><label>Lascia vuoto <input name="website_confirm" tabindex="-1" autocomplete="off" /></label></div>
+        <label class="lead-privacy"><input type="checkbox" name="privacy" id="privacy" value="yes" required aria-describedby="privacy-error" />
+          <span>Ho letto l’<a href="/privacy/#lead-capture">informativa privacy</a> e chiedo di essere ricontattato. *</span>
+        </label>
+        <span class="field-error" id="privacy-error"></span>
+        <div id="lead-challenge"></div>
+        <button class="fvp-lead-cta" type="submit" disabled>Invia la richiesta</button>
+      </form>
+    </div>
+  </section>
+  <script>
+    const form = document.querySelector<HTMLFormElement>('#lead-form')!;
+    const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const status = document.getElementById('lead-status')!;
+    const endpoint = form.action;
+    const params = new URLSearchParams(location.search);
+    const sourceParam = params.get('origine') ?? '';
+    const rawCampaign = params.get('campagna') ?? '';
+    const campaign = /^[a-z0-9-]{1,32}$/.test(rawCampaign) ? rawCampaign : '';
+    const source = ['homepage', 'topbar', 'fcc'].includes(sourceParam) ? sourceParam : 'direct';
+    let csrf = '';
+    let readyAt = 0;
+    let started = false;
+    let widget: string | undefined;
+    type Challenge = {render: (where: string, options: Record<string, string>) => string; reset: (id: string) => void};
+    const getChallenge = () => (window as Window & { turnstile?: Challenge }).turnstile;
+
+    function track(event: string) {
+      // The public site only has a cookie notice. No measurement data is sent to third parties.
+      document.dispatchEvent(new CustomEvent(event, {detail: {source_page: source}}));
+    }
+    function show(message: string, focus = false) {
+      status.textContent = message;
+      if (focus) status.focus();
+    }
+    async function prepare() {
+      const response = await fetch(endpoint, {cache:'no-store'});
+      if (!response.ok) throw new Error('form');
+      const data = await response.json();
+      if (data.noticeVersion !== 'lead-1.0' || typeof data.csrf !== 'string') throw new Error('form version');
+      csrf = data.csrf;
+      readyAt = Date.now() + 2100;
+      if (data.siteKey && !widget) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.onload = () => resolve();
+          script.onerror = reject;
+          document.head.append(script);
+        });
+        widget = getChallenge()?.render('#lead-challenge', {sitekey: data.siteKey, action:'smtp', size:'flexible'});
+        if (widget === undefined) throw new Error('challenge');
+      }
+    }
+
+    async function init() {
+      show('Caricamento del modulo…');
+      try {
+        await prepare();
+        show('');
+        form.hidden = false;
+        submit.disabled = false;
+        if (source !== 'direct') track('lead_cta_click');
+        track('lead_form_view');
+      } catch {
+        show('Il modulo è temporaneamente indisponibile. Ricarica la pagina per riprovare.');
+      }
+    }
+    form.addEventListener('input', () => {
+      if (!started) {
+        started = true;
+        track('lead_form_start');
+      }
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      show('Invio in corso…');
+      form.querySelectorAll('[aria-invalid]').forEach((input) => input.removeAttribute('aria-invalid'));
+      form.querySelectorAll('.field-error').forEach((error) => { error.textContent = ''; });
+      try {
+        if (Date.now() < readyAt) await new Promise(resolve => setTimeout(resolve, readyAt - Date.now()));
+        const body = {...Object.fromEntries(new FormData(form)), csrf, source, campaign};
+        const response = await fetch(endpoint, {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
+        });
+        const result = await response.json();
+        if (response.ok && result.accepted === true) {
+          form.reset();
+          form.hidden = true;
+          show('Richiesta ricevuta. Ti ricontatteremo ai recapiti indicati.', true);
+          if (result.new === true) track('generate_lead');
+          return;
+        }
+        track('lead_form_error');
+        if (result.refresh) {
+          await prepare();
+          show('Sessione rinnovata. Puoi inviare di nuovo la richiesta.', true);
+        } else if (result.fields) {
+          show('Controlla i campi evidenziati e riprova.');
+          let first: HTMLElement | null = null;
+          for (const [name, error] of Object.entries(result.fields)) {
+            const field = document.getElementById(name);
+            const hint = document.getElementById(name + '-error');
+            if (!field || !form.contains(field) || !hint || typeof error !== 'string') continue;
+            field.setAttribute('aria-invalid','true');
+            hint.textContent = error;
+            first ??= field;
+          }
+          (first ?? status).focus();
+        } else if (result.challenge) {
+          show('Completa la verifica di sicurezza e riprova.', true);
+        } else if (response.status === 429) {
+          show('Hai effettuato troppi tentativi. Attendi qualche minuto prima di riprovare.', true);
+        } else {
+          show('Invio non riuscito. I dati sono ancora nel modulo. Riprova tra poco.', true);
+        }
+        if (widget !== undefined) getChallenge()?.reset(widget);
+      } catch {
+        track('lead_form_error');
+        show('Non è stato possibile confermare l’invio. Riprova con lo stesso modulo.', true);
+        if (widget !== undefined) getChallenge()?.reset(widget);
+      } finally {
+        if (!form.hidden) submit.disabled = false;
+      }
+    });
+    void init();
+  </script>
+</Base>
+<style>
+  .consultation { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:clamp(24px, 5vw, 72px); padding-block:clamp(32px, 6vw, 80px); }
+  .lead-overview h1 { font-size:clamp(2rem, 4vw, 3.8rem); line-height:1.07; }
+  .lead-overview li { margin-block:.6rem; }
+  form { background:var(--surface); border:1px solid var(--line); padding:clamp(16px, 3vw, 30px); border-radius:16px; }
+  .lead-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-block:16px; }
+  label { display:block; font-weight:650; }
+  input:not([type=checkbox]) { display:block; max-width:100%; width:100%; min-height:44px; padding:8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; }
+  .lead-privacy { display:flex; gap:10px; align-items:flex-start; margin-block:18px 4px; }
+  input[type=checkbox] { margin-top:.4em; flex:none; }
+  [aria-invalid=true] { border-color:#a12020 !important; }
+  .field-error { display:block; color:#a12020; }
+  #lead-status:empty { display:none; }
+  #lead-status:not(:empty) { background:var(--surface-sunken); padding:12px; }
+  button { margin-top:12px; }
+  @media(max-width:850px) { .consultation { grid-template-columns:1fr; } }
+  @media(max-width:520px) { .lead-fields { grid-template-columns:1fr; } }
+</style>

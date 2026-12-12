@@ -1,0 +1,2 @@
+# FCC 0.3.1
+Phase 4 and 6 comparison table: without/with storage. Annual bill consumption explicit. Phase 5 has two editable rates: GSE 0.08 EUR/kWh injected; CER effective 0.025 EUR/kWh injected (50% shared x 0.05 attributable per shared kWh), zero if CER no. Phase 7 purchase selection, direct default; only selected financing fields enabled. Lists and actual financial terms pending. SMTP unchanged. Staging only.

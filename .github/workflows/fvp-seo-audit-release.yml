@@ -1,0 +1,160 @@
+name: Publish verified SEO audit corrections
+on:
+  push:
+    branches: [feature/fvp-twc-cutover]
+    paths: ['.github/workflows/fvp-seo-audit-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: fvp-production-package
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Retry verified SEO audit release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify the release artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16224380305/zip" > "$RUNNER_TEMP/seo.zip"
+          echo "183b956ef25a308651dd619f75f5d7c74a711d07476bc4889ef123a1395f7e50  $RUNNER_TEMP/seo.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/seo.zip" -d "$RUNNER_TEMP/seo-artifact"
+          unzip -q "$RUNNER_TEMP/seo-artifact/fvp-produzione.zip" -d "$RUNNER_TEMP/seo-public"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16222941141/zip" > "$RUNNER_TEMP/seo-standalone.zip"
+          echo "6add9cf63f7ab1edda1fe670232c6fcefd7ba9571f330ba1ec034f1611b6b6e9  $RUNNER_TEMP/seo-standalone.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/seo-standalone.zip" -d "$RUNNER_TEMP/seo-standalone-artifact"
+          unzip -q "$RUNNER_TEMP/seo-standalone-artifact/fvp-produzione.zip" -d "$RUNNER_TEMP/seo-standalone"
+      - name: Install SEO pages and canonical redirect over FTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PRODUCTION_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PRODUCTION_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import io
+          import os
+          import ssl
+          from ftplib import FTP_TLS, error_perm
+          from pathlib import Path
+          from subprocess import check_output
+          from xml.etree import ElementTree
+
+          host = 'fotovoltaicopro.it'
+          server = os.environ['FTP_SERVER']
+          username = os.environ['FTP_USERNAME']
+          if (server, username) != ('ns800.seeoux.com', 'deploy-production@fotovoltaicopro.it'):
+              raise SystemExit('Unexpected production FTPS destination')
+          def curl(*args):
+              return check_output(['curl', '-fsS', '--retry', '2', '--connect-timeout', '12', '--max-time', '25', *args])
+
+          with FTP_TLS(context=ssl.create_default_context(), timeout=35) as ftp:
+              ftp.connect(server)
+              ftp.login(username, os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+
+              def read(name, optional=False):
+                  data = io.BytesIO()
+                  try:
+                      ftp.retrbinary('RETR ' + name, data.write)
+                  except error_perm as error:
+                      if optional and str(error).startswith('550 '):
+                          return None
+                      raise
+                  return data.getvalue()
+
+              lead_page = read('richiedi-consulenza/index.html', optional=True)
+              lead_live = bool(lead_page and b'id="lead-form"' in lead_page)
+              root = Path(os.environ['RUNNER_TEMP']) / ('seo-public' if lead_live else 'seo-standalone')
+              new_page = 'blog/fotovoltaico-50-kwp-capannone/index.html'
+              pages = sorted(path.relative_to(root).as_posix() for path in (root / 'blog').glob('*/index.html'))
+              assets = sorted(path.relative_to(root).as_posix() for path in (root / '_astro').iterdir() if path.is_file())
+              changes = {name: (root / name).read_bytes() for name in [
+                  *assets, 'backend/content/content-markdown.php', *pages,
+                  'blog/index.html', 'configuratore/index.html', 'sitemap.xml',
+              ]}
+              if lead_live and (b'origine=fcc' not in changes['configuratore/index.html'] or b'richiedi-consulenza/' not in changes['sitemap.xml']):
+                  raise ValueError('The release archive lacks Lead Capture links')
+
+              def urls(sitemap):
+                  return {item.text for item in ElementTree.fromstring(sitemap).findall('.//{*}loc')}
+
+              def replace(name, value):
+                  temp = name + '.seo-' + os.environ['GITHUB_RUN_ID'] + '.tmp'
+                  try:
+                      ftp.storbinary('STOR ' + temp, io.BytesIO(value))
+                      if read(temp) != value:
+                          raise RuntimeError('FTPS upload mismatch for ' + name)
+                      ftp.rename(temp, name)
+                  except Exception:
+                      try:
+                          ftp.delete(temp)
+                      except error_perm:
+                          pass
+                      raise
+
+              backup = {name: read(name, name in assets or name == new_page) for name in changes}
+              for name in assets:
+                  if backup[name] is not None and backup[name] != changes[name]:
+                      raise ValueError('Hash collision for existing asset ' + name)
+              if b'origine=fcc' in backup['configuratore/index.html'] and not lead_live:
+                  raise ValueError('Lead Capture rollout is in progress or requires recovery')
+              if not urls(backup['sitemap.xml']).issubset(urls(changes['sitemap.xml'])):
+                  raise ValueError('Release would remove live sitemap entries')
+              original = read('.htaccess')
+              backup['.htaccess'] = original
+              snippet = Path('docs/deploy/cpanel-canonical-host.conf').read_bytes().split(b'RewriteEngine On', 1)[1]
+              rule = b'RewriteEngine On' + snippet
+              changes['.htaccess'] = original if rule in original else rule + b'\n' + original
+              if backup[new_page] is None:
+                  try:
+                      ftp.mkd(str(Path(new_page).parent))
+                  except error_perm:
+                      if Path(new_page).parent.name not in {Path(name).name for name in ftp.nlst('blog')}:
+                          raise
+              touched = []
+              try:
+                  for name, value in changes.items():
+                      if backup[name] == value:
+                          continue
+                      replace(name, value)
+                      touched.append(name)
+                      if read(name) != value:
+                          raise RuntimeError('FTPS verification failed for ' + name)
+
+                  paths = ['/', '/configuratore/', '/blog/fotovoltaico-50-kwp-capannone/']
+                  for path in paths:
+                      query = '?verifica=seo&fonte=audit'
+                      status_and_destination = curl('-o', '/dev/null', '-w', '%{http_code} %{redirect_url}', 'https://www.' + host + path + query)
+                      expected = '301 https://' + host + path + query
+                      if status_and_destination.decode() != expected:
+                          raise RuntimeError('Redirect verification failed for ' + path + ': ' + status_and_destination.decode())
+                  for url in sorted(urls(changes['sitemap.xml'])):
+                      status = curl('-o', '/dev/null', '-w', '%{http_code}', url)
+                      if status != b'200':
+                          raise RuntimeError('Unexpected public response for ' + url)
+                  checks = [
+                      ('/configuratore/', 'Simulatore fotovoltaico per aziende'),
+                      ('/blog/fotovoltaico-50-kwp-capannone/', '63.278'),
+                  ]
+                  if lead_live:
+                      checks.append(('/richiedi-consulenza/', 'id="lead-form"'))
+                  for path, marker in checks:
+                      if marker.encode() not in curl('https://' + host + path):
+                          raise RuntimeError('Missing public content for ' + path)
+              except Exception:
+                  for name in reversed(touched):
+                      try:
+                          if backup[name] is None:
+                              ftp.delete(name)
+                          else:
+                              replace(name, backup[name])
+                      except Exception:
+                          print('::error::Rollback failed for ' + name)
+                  raise
+          print('SEO release, Lead Capture, sitemap URLs and canonical redirects verified.')
+          PY

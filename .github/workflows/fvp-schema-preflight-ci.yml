@@ -1,0 +1,78 @@
+name: FVP schema preflight on synthetic MySQL
+on:
+  push:
+    branches: [feature/fvp-schema-preflight, feature/fvp-twc-cutover]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: ci_fv_stage
+          MYSQL_USER: twc_ci
+          MYSQL_PASSWORD: ci-only-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the CLI on matching and changed data
+        run: |
+          php -l backend/tools/fvp-schema-preflight.php
+          export TWC_PRIVATE_DIR="$RUNNER_TEMP/fvp-fixture"
+          mkdir -p "$TWC_PRIVATE_DIR"
+          cat > "$TWC_PRIVATE_DIR/config.php" <<'PHP'
+          <?php
+          return ['environment' => 'staging', 'database' => [
+              'name' => 'ci_fv_stage', 'user' => 'twc_ci', 'password' => 'ci-only-password',
+          ]];
+          PHP
+          docker exec -e MYSQL_PWD=ci-root-password "${{ job.services.mysql.id }}" mysql -uroot \
+            -e "ALTER USER 'twc_ci'@'%' IDENTIFIED WITH mysql_native_password BY 'ci-only-password';"
+          mkdir -p "$RUNNER_TEMP/fvp-mysql"
+          # The site connector uses localhost, so point PDO at the fixture socket proxy.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq socat
+          socat UNIX-LISTEN:"$RUNNER_TEMP/fvp-mysql/mysql.sock",fork TCP:127.0.0.1:3306 &
+          for attempt in {1..20}; do
+            test ! -S "$RUNNER_TEMP/fvp-mysql/mysql.sock" || break
+            sleep 0.1
+          done
+          fixture_php() { php -d "pdo_mysql.default_socket=$RUNNER_TEMP/fvp-mysql/mysql.sock" "$@"; }
+          fixture_php -r '
+            require "backend/site-config.php";
+            $db = webCorePdo(webCoreDatabaseConfig(require getenv("TWC_PRIVATE_DIR")."/config.php", "staging"));
+            foreach (["fvp_fixture", "twc_fixture"] as $table) {
+              $db->exec("CREATE TABLE $table (id INT PRIMARY KEY, payload BLOB) ENGINE=InnoDB");
+              $db->prepare("INSERT INTO $table VALUES (1, ?), (2, NULL)")->execute(["dati\0binari"]);
+            }
+          '
+          fixture_php backend/tools/fvp-schema-preflight.php --compare-data > "$RUNNER_TEMP/match.json"
+          jq -e '.pairs[0].same_data == true and .pairs[0].source_rows == 2' "$RUNNER_TEMP/match.json"
+          fixture_php -r '
+            require "backend/site-config.php";
+            $db = webCorePdo(webCoreDatabaseConfig(require getenv("TWC_PRIVATE_DIR")."/config.php", "staging"));
+            $db->exec("UPDATE twc_fixture SET payload = NULL WHERE id = 1");
+          '
+          rc=0
+          fixture_php backend/tools/fvp-schema-preflight.php --compare-data > "$RUNNER_TEMP/different.json" || rc=$?
+          test "$rc" = 2
+          jq -e '.pairs[0].same_data == false and .pairs[0].target_rows == 2' "$RUNNER_TEMP/different.json"
+      - name: Verify the FVP backend against TPS tables
+        run: |
+          find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/rbac.php
+          php tests/operational-auth.php
+          php tests/fcc-access.php
+          php tests/fcc-environments.php
+          php tests/staff-management.php
+          FVP_TEST_DB=ci_fv_stage php tests/staff-mysql.php
+          node tests/fcc.mjs

@@ -1,0 +1,48 @@
+name: Verify the FVP plugin panel patch
+on:
+  push:
+    branches: [feature/fvp-twc-cutover]
+    paths:
+      - '.github/workflows/fvp-plugin-panel.yml'
+      - 'backend/plugin-runtime-view.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sodium, mbstring, pdo_mysql, pdo_sqlite
+      - name: Check PHP, permissions and plugin dashboard
+        run: |
+          php -l backend/index.php
+          php -l backend/plugin-runtime-view.php
+          php -l backend/dashboard-view.php
+          php -l backend/rbac-core.php
+          php tests/rbac.php
+          php tests/operational-auth.php
+          php tests/plugin-dashboard.php
+          php tests/plugin-manager.php
+      - name: Package the verified backend files
+        run: |
+          zip -q "$RUNNER_TEMP/fvp-plugin-panel.zip" backend/index.php backend/dashboard-view.php backend/rbac-core.php backend/plugin-runtime-view.php
+      - name: Transfer the patch through the protected staging inbox
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_STAGING_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_STAGING_PASSWORD }}
+        run: |
+          set -eu
+          test "$FTP_SERVER" = ns800.seeoux.com
+          test -n "$FTP_USERNAME" && test -n "$FTP_PASSWORD"
+          test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' https://staging.fotovoltaicopro.it/)" = 401
+          name="fvp-plugin-panel-$GITHUB_SHA.zip"
+          ftp=(curl --fail --silent --show-error --ssl-reqd --connect-timeout 20 --max-time 120 --user "$FTP_USERNAME:$FTP_PASSWORD")
+          "${ftp[@]}" --upload-file "$RUNNER_TEMP/fvp-plugin-panel.zip" "ftp://$FTP_SERVER:21/$name"
+          "${ftp[@]}" --output "$RUNNER_TEMP/fvp-panel-roundtrip.zip" "ftp://$FTP_SERVER:21/$name"
+          cmp "$RUNNER_TEMP/fvp-plugin-panel.zip" "$RUNNER_TEMP/fvp-panel-roundtrip.zip"

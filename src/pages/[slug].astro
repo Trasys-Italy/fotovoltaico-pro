@@ -1,0 +1,7 @@
+---
+import Page from '@edomea/tps-theme/views/Page.astro';
+import { pagesFor } from '@edomea/tps-theme/lib/content';
+export async function getStaticPaths(){const reserved=new Set(['blog','fcc','configuratore','backend','media','privacy','newsletter','crediti-foto','_tps']);return (await pagesFor('it')).filter(p=>p.langs.includes('it')).map(page=>{if(reserved.has(page.id)||page.id.includes('/'))throw new Error('Indirizzo riservato: '+page.id);return {params:{slug:page.id},props:{page}};});}
+const {page}=Astro.props;
+---
+<Page lang="it" page={page}/>

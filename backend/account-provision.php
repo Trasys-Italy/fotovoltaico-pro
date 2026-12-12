@@ -6,11 +6,11 @@ function pendingAccountInput(array $data):array{
  return ['username'=>$user,'email'=>$email,'role'=>$role];
 }
 function pendingAccountSchema(PDO $pdo):void{
- $pdo->exec("CREATE TABLE IF NOT EXISTS fvp_pending_accounts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,username VARCHAR(64) NOT NULL UNIQUE,email VARCHAR(254) NOT NULL,role_id VARCHAR(48) NOT NULL UNIQUE,created_at DATETIME NOT NULL,CONSTRAINT fvp_pending_operational CHECK(role_id='operational_admin')) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS twc_pending_accounts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,username VARCHAR(64) NOT NULL UNIQUE,email VARCHAR(254) NOT NULL,role_id VARCHAR(48) NOT NULL UNIQUE,created_at DATETIME NOT NULL,CONSTRAINT twc_pending_operational CHECK(role_id='operational_admin')) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
 }
 function provisionOperational(PDO $pdo,array $admin,array $input):void{
  if(!roleAllows(legacyBackendRole($admin),'users.operational.provision'))throw new RuntimeException('permission');
  $data=pendingAccountInput($input);
  if(strcasecmp($data['username'],$admin['username'])===0)throw new InvalidArgumentException('duplicate username');
- $q=$pdo->prepare('INSERT INTO fvp_pending_accounts (username,email,role_id,created_at) VALUES (?,?,?,UTC_TIMESTAMP())');$q->execute([$data['username'],$data['email'],$data['role']]);
+ $q=$pdo->prepare('INSERT INTO twc_pending_accounts (username,email,role_id,created_at) VALUES (?,?,?,UTC_TIMESTAMP())');$q->execute([$data['username'],$data['email'],$data['role']]);
 }

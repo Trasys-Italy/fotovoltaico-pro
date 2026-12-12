@@ -1,0 +1,2 @@
+# FCC public and private
+Public route /configuratore/ is a standalone browser calculator using shared Standard sizing and bill analysis. Regional yields are illustrative (1100/1300/1500), editable; no calls to private endpoints or database. No commercial prices, rates, investment or PDF. Existing /fcc/index.php remains protected and unchanged. Staging retains outer HTTP Basic authentication; public access applies after production deployment. Public savings are gross energy benefits, not net profit. CI checks numerical parity and isolation.

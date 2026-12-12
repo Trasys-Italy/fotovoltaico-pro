@@ -1,0 +1,9 @@
+{
+  "id": "tps-smm",
+  "name": "Social Media Management",
+  "version": "0.1.0",
+  "api": "twc-plugin-api-1",
+  "requires_core": ">=0.1.4",
+  "entrypoint": "src/plugin.php",
+  "capabilities": ["service", "db.own-tables"]
+}

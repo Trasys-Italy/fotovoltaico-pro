@@ -1,0 +1,35 @@
+name: TPS Core adoption inventory
+on:
+  push:
+    branches: [feature/fvp-tps-core-adoption]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned developer master
+        run: |
+          git clone --no-checkout https://github.com/edomea/upakk.git "$RUNNER_TEMP/tps-master"
+          git -C "$RUNNER_TEMP/tps-master" checkout --detach f4fcbd4c335b92e7afe107160de6b4440d3aa924
+      - name: Audit exact sources without deployment
+        run: python3 scripts/audit-tps-core.py "$RUNNER_TEMP/tps-master"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sodium, zip, pdo_sqlite, curl, mbstring, gd
+      - name: Verify adopted Core and plugin contracts
+        run: |
+          find backend tps/plugins -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
+          diff -qr "$RUNNER_TEMP/tps-master/tps/plugins/tps-security" backend/plugins/tps-security
+          for test in tps/plugins/*/tests/*.php backend/plugins/tps-security/tests/*.php; do php "$test"; done
+          php "$RUNNER_TEMP/tps-master/tests/image-variants.php"
+          php tests/rbac.php
+          php tests/operational-auth.php
+      - name: Preserve FCC regression
+        run: |
+          php tests/fcc-access.php
+          php tests/fcc-environments.php
+          node tests/fcc.mjs

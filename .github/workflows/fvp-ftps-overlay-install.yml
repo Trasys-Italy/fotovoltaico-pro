@@ -1,0 +1,47 @@
+name: Install tested FCC staging overlay via FTPS
+on:
+  push:
+    branches: [feature/fvp-tps-public-20261204]
+    paths:
+      - '.github/workflows/fvp-ftps-overlay-install.yml'
+      - 'scripts/install-fvp-overlay.sh'
+      - 'scripts/verify-fvp-overlay.py'
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type STAGING to approve the tested overlay
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: staging-homepage
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref == 'refs/heads/feature/fvp-tps-public-20261204' && (github.event_name == 'push' || inputs.confirm == 'STAGING')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact tested artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/Trasys-it/fotovoltaico-pro/actions/artifacts/15954221259/zip > /tmp/overlay.zip
+          echo '81d3b65b385ce5b1e04a2ea3630cf7b2628f0a5f8bf4c2e4dd698b4b0de24be4  /tmp/overlay.zip' | sha256sum -c
+          python3 scripts/verify-fvp-overlay.py /tmp/overlay.zip /tmp/overlay
+      - name: Install only staging public files
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_STAGING_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_STAGING_PASSWORD }}
+        run: |
+          bash -n scripts/install-fvp-overlay.sh
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! git log -1 --format=%s | grep -Fxq "Install verified FCC staging overlay 15954221259"; then
+            bash scripts/install-fvp-overlay.sh /tmp/overlay --check-only
+          else
+            bash scripts/install-fvp-overlay.sh /tmp/overlay
+          fi

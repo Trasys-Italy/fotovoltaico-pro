@@ -1,0 +1,40 @@
+---
+const pilot = import.meta.env.PUBLIC_TPS_GEO_PILOT === 'true';
+---
+{pilot && <><section class="tps-geo" data-tps-geo aria-label="Misura il tetto da satellite">
+  <button type="button" data-geo-start aria-describedby="geo-surface-description">Verifica la superficie</button>
+  <p id="geo-surface-description">Calcolo della superficie del tetto da immagini satellitari e ortofoto.</p>
+  <p role="status" data-geo-status></p>
+  <div data-geo-tools hidden>
+    <p>Usa le ortofoto dove disponibili oppure apri Google Earth. La ricerca invia l’indirizzo a Photon. La misura è una proiezione orizzontale del tetto. <a href="/privacy/#tps-geo">Informativa</a></p>
+    <label>Via, civico e Comune <input data-geo-search type="search" autocomplete="off" maxlength="160" /></label>
+    <div class="tps-geo-actions" data-geo-choices aria-label="Indirizzi trovati"></div>
+    <p>Ricerca basata su <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.</p>
+    <p><a data-geo-earth target="_blank" rel="noopener noreferrer" hidden>Apri in Google Earth</a></p>
+    <div data-geo-map hidden role="region" aria-label="Ortofoto del tetto" tabindex="0"></div>
+    <p>Seleziona un indirizzo. Avvia il disegno e aggiungi almeno tre vertici. Puoi trascinarli sulla mappa. Da tastiera, sposta la mappa con le frecce e aggiungi il vertice al centro.</p>
+    <div class="tps-geo-actions">
+      <button type="button" data-geo-draw disabled>Inizia perimetro</button>
+      <button type="button" data-geo-center disabled>Aggiungi vertice al centro</button>
+      <button type="button" data-geo-undo disabled>Annulla ultimo vertice</button>
+      <button type="button" data-geo-confirm disabled>Conferma perimetro</button>
+      <button type="button" data-geo-clear disabled>Cancella disegno</button>
+    </div>
+    <label>Percentuale utilizzabile (%) <input data-geo-percent type="number" min="1" max="100" step="1" value="100" /></label>
+    <p data-geo-summary aria-live="polite"></p>
+    <button type="button" data-geo-apply disabled>Usa superficie utile</button>
+  </div>
+</section>
+<script is:inline type="module" src="/tps-geo/roof.js"></script>
+<link rel="stylesheet" href="/tps-geo/leaflet.css" />
+<style is:inline>
+  .tps-geo { grid-column: 1 / -1; min-width: 0; padding: 1rem; border: 1px solid #9faea1; border-radius: .75rem; }
+  .tps-geo [data-geo-map] { height: clamp(270px, 52vh, 500px); margin-block: .75rem; position: relative; }
+  .tps-geo [data-geo-map].drawing::after { content: '+'; pointer-events: none; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); color: white; text-shadow: 0 0 3px black, 0 0 6px black; font: bold 24px system-ui; }
+  .tps-geo-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+  .tps-geo [data-geo-percent] { width: 7rem; }
+  .tps-geo-vertex { background: #fbe958; border: 2px solid #222; border-radius: 50%; }
+  .tps-geo .leaflet-container { z-index: 0; }
+</style>
+
+</>}

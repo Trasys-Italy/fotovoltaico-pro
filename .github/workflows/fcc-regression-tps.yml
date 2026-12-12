@@ -1,0 +1,33 @@
+name: FCC regression before TPS release
+on:
+  push:
+    branches: [feature/fvp-tps-public-20261204]
+    paths:
+      - 'backend/fcc-*.php'
+      - 'backend/site*.php'
+      - 'fcc-runtime/**'
+      - 'tests/fcc*'
+      - '.github/workflows/fcc-regression-tps.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: PHP lint
+        run: |
+          set -eu
+          for f in backend/fcc-*.php backend/site.php backend/site-config.php fcc-runtime/*.php tests/fcc-*.php; do php -l "$f"; done
+      - name: FCC access and isolation
+        run: |
+          php tests/fcc-access.php
+          php tests/fcc-environments.php
+      - name: Existing FCC numerical regression
+        run: |
+          node tests/fcc.mjs
+          git diff --exit-code ca77201bb3883d6593659a9a82a9633d1817cbc5 -- src/lib/fcc.mjs

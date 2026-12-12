@@ -1,0 +1,18 @@
+{
+  "types": [
+    "blog",
+    "pages"
+  ],
+  "languages": {
+    "source": "it",
+    "targets": []
+  },
+  "labels": {
+    "blog": "Post",
+    "pages": "Pagine"
+  },
+  "core_pages": {
+    "staging": [],
+    "production": []
+  }
+}
