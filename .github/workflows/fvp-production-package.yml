@@ -132,7 +132,6 @@ jobs:
           PUBLIC_DEPLOY_ENV: production
           PUBLIC_TPS_GEO_PILOT: "true"
         run: |
-          node scripts/tps-geo-build.mjs
           node tests/tps-geo.mjs
           node scripts/fcc-package-template.mjs
           mkdir -p fcc-release
