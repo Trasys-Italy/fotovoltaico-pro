@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 function fvpSmmPage(PDO $pdo, string $key, array $account): void
 {
+    $facebookAds = ($_GET['canale'] ?? null) === 'facebook-ads';
     $rows = [];
     $total = 0;
     $history = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES
@@ -18,6 +19,8 @@ function fvpSmmPage(PDO $pdo, string $key, array $account): void
     while ($record = $query->fetch(PDO::FETCH_ASSOC)) {
         $data = leadDecode($record['payload'], $key);
         $campaign = $data['campaign']['code'] ?? 'Senza campagna';
+        if ($facebookAds && (($data['campaign']['channel'] ?? null) !== 'facebook'
+            || ($data['campaign']['medium'] ?? null) !== 'paid')) continue;
         $rows[$campaign] ??= ['leads' => 0, 'native' => 0, 'manual' => 0, 'appointments' => 0];
         ++$rows[$campaign]['leads'];
         $rows[$campaign]['native'] += (int) (($data['source_page'] ?? '') === 'native_form');
