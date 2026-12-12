@@ -1,0 +1,51 @@
+name: Test the Trasys CRM prototype
+on:
+  pull_request:
+    paths:
+      - 'integrations/trasys-crm/**'
+      - '.github/workflows/trasys-crm-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, pdo_mysql, sodium, intl, mbstring
+          tools: composer:v2
+      - name: Fetch and configure the isolated Krayin installation
+        run: |
+          git init krayin-test
+          git -C krayin-test fetch --depth=1 https://github.com/krayin/laravel-crm.git d8f56150214ac5f89f3f6f5fc10e9254e84ec567
+          git -C krayin-test checkout --detach FETCH_HEAD
+          cp integrations/trasys-crm/*Controller.php krayin-test/app/Http/Controllers/
+          mkdir -p krayin-test/app/Console/Commands
+          cp integrations/trasys-crm/ImportFunnelMetrics.php krayin-test/app/Console/Commands/
+          cp integrations/trasys-crm/SyncFunnelMetrics.php krayin-test/app/Console/Commands/
+          cp integrations/trasys-crm/SetFunnelBudget.php krayin-test/app/Console/Commands/
+          cp integrations/trasys-crm/2026*.php krayin-test/database/migrations/
+          cp integrations/trasys-crm/trasys-intake.php krayin-test/config/
+          cp integrations/trasys-crm/trasys-funnel.blade.php krayin-test/resources/views/
+          cp integrations/trasys-crm/smoke.php krayin-test/
+          cat >> krayin-test/routes/api.php <<'PHP'
+
+          Route::post('/v1/leads', \App\Http\Controllers\LeadIntakeController::class)->middleware('throttle:60,1');
+          PHP
+          cd krayin-test
+          cp .env.example .env
+          sed -i 's/^DB_DATABASE=.*/DB_DATABASE=trasys_test/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/; s/^MAIL_MAILER=.*/MAIL_MAILER=log/; s@^APP_TIMEZONE=.*@APP_TIMEZONE=UTC@' .env
+          composer install --no-dev --no-interaction --prefer-dist
+          php artisan key:generate --no-interaction
+      - name: Test ingestion and campaign reporting
+        working-directory: krayin-test
+        run: |
+          sudo systemctl start mysql
+          mysql --user=root --password=root -e 'CREATE DATABASE trasys_test CHARACTER SET utf8mb4'
+          php artisan migrate --force
+          php artisan db:seed --class='Webkul\Installer\Database\Seeders\DatabaseSeeder' --force
+          touch storage/installed
+          php smoke.php
