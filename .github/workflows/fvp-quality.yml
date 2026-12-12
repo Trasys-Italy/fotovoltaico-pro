@@ -1,0 +1,34 @@
+name: FVP quality
+on:
+  pull_request:
+    branches: [main, feature/fvp-twc-cutover]
+  push:
+    branches: [maintenance/fvp-verifica]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run theme
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sodium, mbstring, pdo_mysql
+      - run: sh scripts/test-php.sh

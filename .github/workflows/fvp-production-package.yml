@@ -41,6 +41,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/feature/fvp-twc-cutover'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -82,10 +83,9 @@ jobs:
           mkdir -p .tps-master
           cp -a "$RUNNER_TEMP/tps-master/tps/themes/tps-base" .tps-master/theme
           node -e "const p=require('./package.json');p.dependencies['@edomea/tps-theme']='file:.tps-master/theme';require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Prepare licensed homepage photographs
         run: |
-          npm install --no-save --package-lock=false sharp@0.34.5
           node scripts/prepare-photos.mjs
       - name: Lint and regression
         run: |
@@ -120,6 +120,7 @@ jobs:
           PUBLIC_TPS_GEO_PILOT: "true"
         run: |
           npm run build
+          node scripts/check-public.mjs
           node scripts/editor-pages.mjs dist --out /tmp/pages-index.json
           node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const x=JSON.parse(fs.readFileSync('/tmp/content-seed.json')); for(const e of x.collections.blog)assert(fs.existsSync('dist/blog/'+e.id+'/index.html'));"
           node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const imgs=[...new Set(fs.readFileSync("dist/index.html","utf8").match(/\/foto\/[a-z0-9-]+\.webp/g))]; assert.equal(imgs.length,18); assert(imgs.includes("/foto/fvp-hero-approvata-v2.webp")); for(const img of imgs)assert(fs.statSync("dist"+img).size>0,img);'
