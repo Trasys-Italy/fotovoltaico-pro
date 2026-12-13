@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-find backend public fcc-runtime tests -type f -name '*.php' -exec php -l {} +
-for test in rbac operational-auth operational-workspaces fcc-access fcc-environments staff-management; do
+find backend public fcc-runtime tests tps/plugins/tps-smm tps/plugins/tps-tcrm -type f -name '*.php' -exec php -l {} +
+for test in rbac operational-auth operational-workspaces fcc-access fcc-environments staff-management smm-meta; do
   php "tests/$test.php"
 done
