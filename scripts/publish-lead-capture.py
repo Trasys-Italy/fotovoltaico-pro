@@ -1,4 +1,7 @@
-"""Install only the Lead Capture overlay over the existing production FTPS account."""
+"""Install only the Lead Capture overlay over the existing production FTPS account.
+
+The workspaces overlay also installs the SMM Meta plugin and sync worker.
+"""
 import hashlib
 import io
 import json
