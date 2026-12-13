@@ -54,7 +54,7 @@ def verify_workspace(area):
     raise RuntimeError(f"Anonymous access gate failed for /{area}/")
 
 
-def install(root, form_only=False, workspaces=False, funnels=False, catalog=False, notifications=False, staff_smtp=False):
+def install(root, form_only=False, workspaces=False, funnels=False, catalog=False, notifications=False, staff_smtp=False, smm_meta=False):
     host, user = os.environ["FTP_SERVER"], os.environ["FTP_USERNAME"]
     if (host, user) != ("ns800.seeoux.com", f"deploy-production@{HOST}"):
         raise ValueError("Unexpected production FTPS destination")
@@ -78,6 +78,17 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             "backend/operational-view.php", "backend/operational-auth.php",
             "backend/index.php", "tcrm/index.php", "smm/index.php",
         ]
+        if workspaces:
+            # Include la dashboard SMM Meta: plugin e worker di sincronizzazione.
+            # La configurazione privata meta-smm.json resta fuori da qui.
+            plugin_root = root / "backend/plugins/tps-smm"
+            if not (plugin_root / ".twc-files.json").is_file():
+                raise RuntimeError("SMM plugin integrity manifest missing")
+            plugin_assets = [path.relative_to(root).as_posix() for path in sorted(plugin_root.rglob("*")) if path.is_file()]
+            directories = tuple(dict.fromkeys([*directories, "backend/tools",
+                                               *[str(Path(name).parent) for name in plugin_assets]]))
+            backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php"],
+                             key=lambda name: name.endswith("/twc-plugin.json"))
     if funnels:
         directories = ()
         backend = [
@@ -108,8 +119,21 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
         directories = ()
         blog, pages, assets, added_pages = [], [], [], []
         backend = ["backend/smtp-core.php", "backend/staff-management.php"]
+    if smm_meta:
+        # Dashboard SMM Meta: plugin, worker CLI e CSS. La configurazione
+        # privata meta-smm.json non transita mai da qui: resta fuori dal
+        # webroot e fuori dal repository.
+        blog, pages, assets, added_pages = [], [], [], []
+        plugin_root = root / "backend/plugins/tps-smm"
+        if not (plugin_root / ".twc-files.json").is_file():
+            raise RuntimeError("SMM plugin integrity manifest missing")
+        plugin_assets = [path.relative_to(root).as_posix() for path in sorted(plugin_root.rglob("*")) if path.is_file()]
+        directories = tuple(dict.fromkeys(["backend/tools", *[str(Path(name).parent) for name in plugin_assets]]))
+        backend = sorted([*plugin_assets, "backend/tools/smm-meta-sync.php",
+                          "backend/operational-workspaces.css"],
+                         key=lambda name: name.endswith("/twc-plugin.json"))
     changes = {name: (root / name).read_bytes() for name in [*assets, *backend, *added_pages, *pages]}
-    if not (workspaces or funnels or catalog or notifications or staff_smtp) and not form_only and (b'fvp-home-20261208' not in changes["index.html"] or b'Come leggere la stima del risparmio' not in changes["configuratore/index.html"]):
+    if not (workspaces or funnels or catalog or notifications or staff_smtp or smm_meta) and not form_only and (b'fvp-home-20261208' not in changes["index.html"] or b'Come leggere la stima del risparmio' not in changes["configuratore/index.html"]):
         raise ValueError("Homepage or calculator regression in package")
 
     with FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
@@ -158,7 +182,7 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 raise
 
         backup = {name: read(name, name not in pages and not staff_smtp) for name in changes}
-        if not (workspaces or funnels or catalog or notifications or staff_smtp) and not form_only and b'fvp-home-20261208' not in backup["index.html"]:
+        if not (workspaces or funnels or catalog or notifications or staff_smtp or smm_meta) and not form_only and b'fvp-home-20261208' not in backup["index.html"]:
             raise ValueError("Unexpected live homepage version")
         if notifications:
             expected_legacy = {'backend/operational-workspaces.php': 'f24d578b9cf735079b8bc59864990ac92e967af0e1dda32ac0407eb40867b03b', 'backend/operational-workspace-view.php': '29e48d4052c9ab9d1dff217d94398d91abffdbcd376b9f40100e9a20610c35e4'}
@@ -199,7 +223,7 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 touched.append(name)
                 if read(name) != value:
                     raise RuntimeError("FTPS verification failed for " + name)
-                if not (workspaces or funnels or catalog or notifications or staff_smtp) and name == backend[-1]:
+                if not (workspaces or funnels or catalog or notifications or staff_smtp or smm_meta) and name == backend[-1]:
                     readiness = json.loads(live(name))
                     if readiness.get("noticeVersion") != VERSION or not readiness.get("csrf"):
                         raise RuntimeError("Lead Capture storage readiness failed")
@@ -224,6 +248,9 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 public_checks = [("backend/", b'name="csrf"')]
             if catalog:
                 public_checks = [("backend/", b'name="csrf"')]
+            if smm_meta:
+                public_checks = []
+                verify_workspace("smm")
             if funnels:
                 readiness = json.loads(live("backend/lead-capture/submit.php"))
                 if readiness.get("noticeVersion") != VERSION or not readiness.get("csrf"):
@@ -245,4 +272,4 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
 
 
 if __name__ == "__main__":
-    install(Path(sys.argv[1]), form_only="--form-only" in sys.argv[2:], workspaces="--workspaces" in sys.argv[2:], funnels="--funnels" in sys.argv[2:], catalog="--plugin-catalog" in sys.argv[2:], notifications="--notifications" in sys.argv[2:], staff_smtp="--staff-smtp" in sys.argv[2:])
+    install(Path(sys.argv[1]), form_only="--form-only" in sys.argv[2:], workspaces="--workspaces" in sys.argv[2:], funnels="--funnels" in sys.argv[2:], catalog="--plugin-catalog" in sys.argv[2:], notifications="--notifications" in sys.argv[2:], staff_smtp="--staff-smtp" in sys.argv[2:], smm_meta="--smm-meta" in sys.argv[2:])
