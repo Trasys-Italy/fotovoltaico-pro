@@ -58,3 +58,12 @@ Per entrare nel CRM il modulo deve raccogliere almeno: ragione sociale, comune e
 1. Sincronizzazione su staging o con campagna in pausa: confronto di spesa, impression, clic e lead con Gestione inserzioni per lo stesso periodo.
 2. Lead di prova dal modulo Meta: deve comparire in `/tcrm/` una sola volta anche dopo due sincronizzazioni.
 3. Controllo in dashboard di costi per lead e stato sincronizzazione; solo dopo si attiva il budget approvato.
+
+## Deploy in produzione
+
+Il deploy avviene da GitHub: la pubblicazione delle aree CRM/SMM
+(`scripts/publish-lead-capture.py --workspaces`, innescata dal messaggio di
+commit censito nel workflow `fvp-production-package`) installa via FTPS anche
+il plugin `tps-smm` e il worker `backend/tools/smm-meta-sync.php`, con
+readback e rollback. La configurazione privata `meta-smm.json` resta fuori
+dal repository e dal webroot, nella cartella privata dell'ambiente.
