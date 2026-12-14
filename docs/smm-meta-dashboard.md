@@ -51,7 +51,12 @@ Verifica senza sincronizzare: `php backend/tools/smm-meta-sync.php --status`. Se
 
 ## Modulo lead Meta
 
-Per entrare nel CRM il modulo deve raccogliere almeno: ragione sociale, comune e provincia della sede, nome del referente, email aziendale, telefono, con informativa e richiesta di ricontatto. Consigliate per la qualificazione: settore, fascia di bolletta elettrica mensile, proprietà dell'immobile/tetto. I nomi campo standard Meta e le domande in italiano vengono riconosciuti automaticamente.
+Il modulo raccoglie solo l'essenziale per il ricontatto: ragione sociale,
+nome del referente, telefono, con informativa e richiesta di ricontatto.
+Niente domande di qualificazione nel modulo: spesa elettrica, tetto e
+proprietà dell'immobile si chiariscono alla chiamata, che è a caldo perché
+il lead ha chiesto di essere ricontattato. Comune, provincia ed email sono
+facoltativi per i lead del modulo nativo e vengono accettati se presenti.
 
 ## Collaudo prima della spesa
 
