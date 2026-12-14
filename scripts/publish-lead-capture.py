@@ -138,6 +138,11 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                           "backend/operational-workspaces.css"],
                          key=lambda name: name.endswith("/twc-plugin.json"))
     changes = {name: (root / name).read_bytes() for name in [*assets, *backend, *added_pages, *pages]}
+    if workspaces:
+        for name in ("backend/operational-workspace-view.php", "backend/operational-workspaces.php", "smm/index.php", "tcrm/index.php"):
+            source = Path(name) if name.startswith("backend/") else Path("public") / name
+            if changes[name] != source.read_bytes():
+                raise RuntimeError(f"Workspace package differs from tested source: {name}")
     if not (workspaces or funnels or catalog or notifications or staff_smtp or smm_meta) and not form_only and (b'fvp-home-20261208' not in changes["index.html"] or b'Come leggere la stima del risparmio' not in changes["configuratore/index.html"]):
         raise ValueError("Homepage or calculator regression in package")
 
