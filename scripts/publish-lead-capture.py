@@ -1,7 +1,7 @@
 """Install only the Lead Capture overlay over the existing production FTPS account.
 
 The workspaces overlay also installs the SMM Meta plugin, sync worker and
-minimal native-lead validation.
+minimal native-lead validation (retry after FTPS timeout).
 """
 import hashlib
 import io
