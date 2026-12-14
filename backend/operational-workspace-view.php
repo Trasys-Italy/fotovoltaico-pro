@@ -1,4 +1,4 @@
-<?php if (!defined('FVP_WORKSPACE') || !isset($titled, $area, $rows)) { http_response_code(404); exit; } ?>
+<?php if (!defined('FVP_WORKSPACE') || !isset($titled, $area, $account, $body) || FVP_WORKSPACE !== $area || !is_string($body)) { http_response_code(404); exit; } ?>
 <!doctype html>
 <html lang="it">
 <head>

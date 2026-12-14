@@ -4,6 +4,7 @@ on:
     branches: [feature/fvp-twc-cutover]
     paths:
       - '.github/workflows/fvp-production-package.yml'
+      - 'backend/operational-workspace-view.php'
       - 'scripts/publish-lead-capture.py'
       - 'backend/smtp-core.php'
       - 'backend/staff-management.php'
@@ -93,6 +94,7 @@ jobs:
           php tests/rbac.php
           php tests/operational-auth.php
           php tests/operational-workspaces.php
+          for area in smm tcrm; do php tests/workspace-render.php "$area" | grep -Fx "Rendered $area"; done
           php -l public/tcrm/index.php
           php -l public/smm/index.php
           php tests/fcc-access.php
