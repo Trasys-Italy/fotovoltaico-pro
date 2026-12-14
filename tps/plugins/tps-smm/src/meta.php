@@ -434,7 +434,8 @@ function tpsSmmMetaImportLead(PDO $db, string $key, array $config, array $lead,
         $input = tpsSmmMetaLeadFields(is_array($lead['field_data'] ?? null) ? $lead['field_data'] : []);
         // Il modulo Meta raccoglie il consenso con l'informativa configurata.
         $input['privacy'] = 'yes';
-        $fields = leadPayload($input);
+        // Modulo minimo: azienda, referente, telefono. Qualificazione alla chiamata.
+        $fields = leadPayload($input, true);
         $code = tpsSmmMetaCampaignCode($campaignId,
             (string) ($lead['campaign_name'] ?? $campaignNames[$campaignId] ?? ''),
             $config['campaign_map']);

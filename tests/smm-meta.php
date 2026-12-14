@@ -38,6 +38,21 @@ smmCheck($fields['province'] === 'BG' && $fields['sector'] === 'industria'
 $payload = leadPayload($fields + ['privacy' => 'yes']);
 smmCheck($payload['company']['name'] === 'Azienda Sintetica S.r.l.', 'Mapped lead validates');
 
+// Modulo minimo Meta: soli azienda, referente e telefono.
+$minimal = leadPayload(tpsSmmMetaLeadFields([
+    ['name' => 'company_name', 'values' => ['Azienda Minima S.r.l.']],
+    ['name' => 'full_name', 'values' => ['Referente Minimo']],
+    ['name' => 'phone_number', 'values' => ['+39 333 0000000']],
+]) + ['privacy' => 'yes'], true);
+smmCheck($minimal['company']['municipality'] === null
+    && $minimal['contact']['email'] === null, 'Minimal Meta lead validates');
+try {
+    leadPayload(['company' => 'Senza Telefono S.r.l.', 'full_name' => 'Referente',
+        'privacy' => 'yes'], true);
+    throw new RuntimeException('Accepted minimal lead without phone');
+} catch (LeadInputError) {
+}
+
 $config = tpsSmmMetaConfig([
     'access_token' => str_repeat('a', 32), 'ad_account_id' => 'act_123456789',
     'page_id' => '987654321', 'privacy_notice' => 'meta-informativa-1',

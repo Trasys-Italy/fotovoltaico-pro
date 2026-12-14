@@ -19,8 +19,11 @@ final class LeadInputError extends RuntimeException
     }
 }
 
-function leadPayload(array $input): array
+function leadPayload(array $input, bool $minimal = false): array
 {
+    // $minimal: modulo nativo Meta con soli azienda, referente e telefono;
+    // qualificazione (bolletta, tetto, proprieta) avviene alla chiamata.
+    // Comune, provincia ed email restano facoltativi solo in questo caso.
     $errors = [];
     $text = static function (string $name, int $max, bool $required = false) use ($input, &$errors): ?string {
         $raw = $input[$name] ?? '';
@@ -46,18 +49,18 @@ function leadPayload(array $input): array
         'name' => $text('company', 140, true),
         'vat_number' => $text('vat_number', 24),
         'sector' => $choices['sector'],
-        'municipality' => $text('municipality', 100, true),
-        'province' => strtoupper($text('province', 2, true) ?? ''),
+        'municipality' => $text('municipality', 100, !$minimal),
+        'province' => strtoupper($text('province', 2, !$minimal) ?? ''),
     ];
     $contact = [
         'full_name' => $text('full_name', 120, true),
         'role' => $text('role', 100),
         'phone' => $text('phone', 40, true),
-        'email' => $text('email', 254, true),
+        'email' => $text('email', 254, !$minimal),
         'preferred_contact_time' => $choices['preferred_contact_time'],
     ];
     $notes = $text('notes', 1000);
-    if (!preg_match('/^[A-Z]{2}$/D', $company['province'])) $errors['province'] = 'Indica la sigla di due lettere.';
+    if ($company['province'] !== '' && !preg_match('/^[A-Z]{2}$/D', $company['province'])) $errors['province'] = 'Indica la sigla di due lettere.';
     if ($contact['email'] !== null && !filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Inserisci un indirizzo email valido.';
     if ($contact['phone'] !== null && (!preg_match('/^\+?[0-9(). \/-]+$/D', $contact['phone'])
         || !preg_match('/^\d{6,18}$/D', preg_replace('/\D/', '', $contact['phone'])))) {

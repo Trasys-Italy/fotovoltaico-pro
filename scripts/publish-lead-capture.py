@@ -90,7 +90,8 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             plugin_assets = [path.relative_to(root).as_posix() for path in sorted(plugin_root.rglob("*")) if path.is_file()]
             directories = tuple(dict.fromkeys([*directories, "backend/tools",
                                                *[str(Path(name).parent) for name in plugin_assets]]))
-            backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php"],
+            backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php",
+                             "backend/lead-capture/core.php"],
                              key=lambda name: name.endswith("/twc-plugin.json"))
     if funnels:
         directories = ()
