@@ -1,0 +1,45 @@
+---
+import Base from '@edomea/tps-theme/layouts/Base.astro';
+import { socialPosts, socialProfiles } from '../../data/social-posts';
+
+const dateFormat = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<Base lang="it" title="Seguici sui social | Fotovoltaico Pro" description="Gli ultimi post e reel di Fotovoltaico Pro su Instagram e Facebook: fotovoltaico aziendale spiegato per le imprese, prima di un preventivo.">
+  <section class="wrap section">
+    <p class="eyebrow">I NOSTRI CANALI</p>
+    <h1>Seguici sui social</h1>
+    <p class="sub">Su Instagram e Facebook pubblichiamo contenuti brevi per aiutare le imprese a capire costi e benefici di un impianto fotovoltaico, con o senza accumulo, prima di chiedere un preventivo.</p>
+    <p class="profiles">
+      {socialProfiles.map((profile) => (
+        <a class="profile-link" href={profile.url} rel="noopener" target="_blank">{profile.platform}: {profile.handle} →</a>
+      ))}
+    </p>
+
+    <h2>Ultimi contenuti pubblicati</h2>
+    <div class="social-cards">
+      {socialPosts.map((post) => (
+        <article class="social-card">
+          <a href={post.url} rel="noopener" target="_blank">
+            <img src={post.cover} alt={post.coverAlt} width="720" height="450" loading="lazy" decoding="async" />
+          </a>
+          <p class="social-meta">{post.platform} · {post.kind} · <time datetime={post.date}>{dateFormat.format(new Date(post.date + 'T12:00:00'))}</time></p>
+          <h3><a href={post.url} rel="noopener" target="_blank">{post.title}</a></h3>
+          <p>{post.excerpt}</p>
+          <a class="read-guide" href={post.url} rel="noopener" target="_blank">Guarda su {post.platform} →</a>
+        </article>
+      ))}
+    </div>
+
+    <h2>Vuoi capirlo per la tua azienda?</h2>
+    <p>I post sono un primo orientamento. Per una valutazione sul tuo caso, <a href="/richiedi-consulenza/?origine=blog&campagna=seguici-social">compila il form</a>: un consulente ti ricontatterà per la consulenza gratuita. Puoi anche approfondire con i nostri <a href="/blog/">approfondimenti</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .profiles { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0 2rem; }
+  .profile-link { font-weight: 600; }
+  .social-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin: 1.5rem 0 2.5rem; }
+  .social-card img { width: 100%; height: auto; border-radius: 12px; display: block; }
+  .social-meta { font-size: 0.85rem; opacity: 0.75; margin: 0.75rem 0 0.25rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .social-card h3 { margin: 0.25rem 0 0.5rem; }
+</style>
