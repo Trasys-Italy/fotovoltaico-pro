@@ -80,3 +80,5 @@ export const socialPosts: SocialPost[] = [
     excerpt: 'Il portale B2B dedicato al fotovoltaico per le imprese: prima i numeri e le ipotesi, poi gli operatori selezionati.',
   },
 ];
+
+// Release 2026-12-18: blog 12 articoli e pagina Seguici.
