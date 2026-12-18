@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 const LEAD_NOTICE = 'lead-1.0';
 const LEAD_RECIPIENT = 'crm@fotovoltaicopro.it';
-const LEAD_SOURCES = ['homepage', 'topbar', 'fcc', 'direct'];
+const LEAD_SOURCES = ['homepage', 'topbar', 'fcc', 'blog', 'direct'];
 const LEAD_OPTIONS = [
     'sector' => ['industria', 'commercio', 'artigianato', 'agricoltura', 'logistica', 'servizi', 'altro'],
     'monthly_bill_range' => ['0_1000', '1000_3000', '3000_5000', '5000_10000', 'over_10000', 'unknown'],
@@ -172,6 +172,9 @@ function leadCampaign(mixed $code): ?array
         'li-bolletta-ads' => ['linkedin', 'paid'],
         'fb-autoconsumo-ads' => ['facebook', 'paid'],
         'ig-tetto-ads' => ['instagram', 'paid'],
+        'blog-prima-capisci' => ['blog', 'organic'],
+        'blog-5-domande' => ['blog', 'organic'],
+        'blog-accumulo' => ['blog', 'organic'],
     ];
     if (!isset($channels[$code])) return null;
     [$channel, $medium] = $channels[$code];

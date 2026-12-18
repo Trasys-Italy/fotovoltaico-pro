@@ -63,7 +63,7 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
     if (host, user) != ("ns800.seeoux.com", f"deploy-production@{HOST}"):
         raise ValueError("Unexpected production FTPS destination")
 
-    added_pages = ["richiedi-consulenza/index.html"]
+    added_pages = ["richiedi-consulenza/index.html", "seguici/index.html"]
     blog = ["blog/index.html", *sorted(path.relative_to(root).as_posix() for path in (root / "blog").glob("*/index.html"))]
     pages = ["privacy/index.html", "configuratore/index.html", *blog, "sitemap.xml", "index.html"]
     if form_only:
@@ -72,7 +72,8 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
     backend = [f"backend/lead-capture/{name}.php" for name in ("core", "bootstrap", "delivery", "worker", "submit")]
     files = sorted((root / "_astro").glob("*"))
     assets = [path.relative_to(root).as_posix() for path in files if path.is_file()]
-    directories = ("backend/lead-capture", "richiedi-consulenza")
+    directories = ("backend/lead-capture", "richiedi-consulenza", "seguici", "blog",
+                   *(name.rsplit("/", 1)[0] for name in blog if name != "blog/index.html"))
     if workspaces or funnels:
         directories = ("tcrm", "smm")
         blog, pages, assets, added_pages = [], [], [], []
@@ -191,7 +192,7 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                     pass
                 raise
 
-        backup = {name: read(name, name not in pages and not staff_smtp) for name in changes}
+        backup = {name: read(name, (name not in pages or name.startswith("blog/")) and not staff_smtp) for name in changes}
         if not (workspaces or funnels or catalog or notifications or staff_smtp or smm_meta) and not form_only and b'fvp-home-20261208' not in backup["index.html"]:
             raise ValueError("Unexpected live homepage version")
         if notifications:
@@ -218,10 +219,15 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                         changes[name] = path.read_bytes()
             else:
                 raise RuntimeError("Unrecognised live CRM gateway; no files changed")
-        # Keep editorial content already published from the TPS editor.
+        # Keep editorial content already published from the TPS editor for
+        # existing articles; the index and articles not live yet come from
+        # the verified build so new posts are listed and reachable.
         css = Path("src/styles/lead-capture.css").read_bytes()
         for name in blog:
-            changes[name] = add_editorial_navigation(backup[name], css, name)
+            if backup[name] is not None and name != "blog/index.html":
+                changes[name] = add_editorial_navigation(backup[name], css, name)
+            else:
+                changes[name] = add_editorial_navigation(changes[name], css, name)
         touched = []
         try:
             for name, value in changes.items():
@@ -241,6 +247,10 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("", b"origine=homepage"), ("privacy/", b'id="lead-capture"'),
                 ("configuratore/", b"origine=fcc"), ("richiedi-consulenza/", b'id="lead-form"'),
                 ("sitemap.xml", b"richiedi-consulenza/"), ("blog/", b"origine=topbar"),
+                ("seguici/", b"campagna=seguici-social"),
+                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b"campagna=blog-prima-capisci"),
+                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b"campagna=blog-5-domande"),
+                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b"campagna=blog-accumulo"),
             ]
             if form_only:
                 public_checks = [("richiedi-consulenza/", b'id="lead-form"')]
