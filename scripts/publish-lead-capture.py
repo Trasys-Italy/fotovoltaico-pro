@@ -251,6 +251,11 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("", b"origine=homepage"), ("privacy/", b'id="lead-capture"'),
                 ("configuratore/", b"origine=fcc"), ("richiedi-consulenza/", b'id="lead-form"'),
                 ("sitemap.xml", b"richiedi-consulenza/"), ("blog/", b"origine=topbar"),
+                # Indice blog nuovo (PR #91): titolo, filtri e foto card devono
+                # essere live, altrimenti la pubblicazione non è andata a buon fine.
+                ("blog/", b"<title>Blog | Fotovoltaico Pro</title>"),
+                ("blog/", b'id="blog-filters"'), ("blog/", b'id="filter-year"'),
+                ("blog/", b'class="blog-cards"'), ("blog/", b'class="blog-card"'),
                 ("seguici/", b"campagna=seguici-social"),
                 ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b"campagna=blog-prima-capisci"),
                 ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b"campagna=blog-5-domande"),
