@@ -253,6 +253,8 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("sitemap.xml", b"richiedi-consulenza/"), ("blog/", b"origine=topbar"),
                 # Indice blog nuovo (PR #91): titolo, filtri e foto card devono
                 # essere live, altrimenti la pubblicazione non è andata a buon fine.
+                # Nota: il trigger di pubblicazione deve toccare un path del
+                # workflow, un commit vuoto non fa partire la run.
                 ("blog/", b"<title>Blog | Fotovoltaico Pro</title>"),
                 ("blog/", b'id="blog-filters"'), ("blog/", b'id="filter-year"'),
                 ("blog/", b'class="blog-cards"'), ("blog/", b'class="blog-card"'),
