@@ -1,4 +1,176 @@
 ---
-import Blog from '@edomea/tps-theme/views/Blog.astro';
+import Base from '@edomea/tps-theme/layouts/Base.astro';
+import { postsFor } from '@edomea/tps-theme/lib/content';
+
+const posts = await postsFor('it');
+
+// Argomento per articolo: il frontmatter non ha categorie, la mappa sta qui in un punto solo.
+const topicBySlug: Record<string, string> = {
+  'fotovoltaico-aziendale-prima-capisci-poi-scegli': 'Orientamento',
+  '5-domande-prima-di-un-preventivo-fotovoltaico': 'Preventivo',
+  'fotovoltaico-aziendale-accumulo-si-o-no': 'Accumulo',
+  'fotovoltaico-50-kwp-capannone': 'Esempi e produzione',
+  'ambiente-e-decarbonizzazione': 'Ambiente',
+  'carbon-footprint-esg': 'Ambiente',
+  'analisi-economica': 'Economia',
+  'aspetti-tecnici-e-realizzazione': 'Tecnica e realizzazione',
+  'come-funziona-il-fotovoltaico': 'Guida base',
+  'incentivi-e-investimenti': 'Incentivi e investimenti',
+  'risparmio-e-autoconsumo': 'Risparmio e autoconsumo',
+  'scegliere-impianto': 'Dimensionamento',
+};
+
+// Copertina di riserva per gli articoli senza foto nel testo.
+const coverFallback: Record<string, { src: string; alt: string }> = {
+  'fotovoltaico-50-kwp-capannone': { src: '/foto/dimensionamento.webp', alt: 'Copertura di capannone industriale con moduli fotovoltaici' },
+};
+
+const coverOf = (post: (typeof posts)[number]) => {
+  const body = (post.entry as any).body ?? '';
+  const match = body.match(/<img\s+[^>]*src="([^"]+)"[^>]*>/);
+  if (match) {
+    const alt = match[0].match(/alt="([^"]*)"/)?.[1];
+    return { src: match[1], alt: alt || post.title };
+  }
+  return coverFallback[post.id] ?? { src: '/foto/moduli-fotovoltaici.webp', alt: post.title };
+};
+
+const years = [...new Set(posts.map((p) => p.published.getFullYear()))].sort((a, b) => b - a);
+const currentYear = new Date().getFullYear();
+if (!years.includes(currentYear)) years.unshift(currentYear);
+const topics = [...new Set(posts.map((p) => topicBySlug[p.id] ?? 'Approfondimenti'))].sort((a, b) => a.localeCompare(b, 'it'));
+const monthNames = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+const dateFormat = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
-<Blog lang="it" />
+<Base lang="it" title="Blog | Fotovoltaico Pro" description="Guide e approfondimenti sul fotovoltaico aziendale: costi, benefici, accumulo, incentivi e preventivi spiegati per le imprese.">
+  <section class="section wrap">
+    <h1>Blog</h1>
+    <p class="lead">Approfondimenti per imprenditori, responsabili tecnici ed energy manager: prima capisci costi e benefici, poi scegli.</p>
+
+    <form class="blog-filters" id="blog-filters" aria-label="Filtra gli articoli">
+      <div class="filter-field">
+        <label for="filter-year">Anno</label>
+        <select id="filter-year" name="anno">
+          <option value="">Tutti gli anni</option>
+          {years.map((year) => <option value={year} selected={year === currentYear}>{year}</option>)}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="filter-month">Mese</label>
+        <select id="filter-month" name="mese">
+          <option value="" selected>Tutti i mesi</option>
+          {monthNames.map((name, i) => <option value={i + 1}>{name}</option>)}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="filter-topic">Argomento</label>
+        <select id="filter-topic" name="argomento">
+          <option value="" selected>Tutti gli argomenti</option>
+          {topics.map((topic) => <option value={topic}>{topic}</option>)}
+        </select>
+      </div>
+      <div class="filter-field filter-search">
+        <label for="filter-text">Cerca</label>
+        <input id="filter-text" name="q" type="search" placeholder="Parola chiave…" autocomplete="off" />
+      </div>
+      <button type="button" id="filter-reset" class="filter-reset">Azzera filtri</button>
+    </form>
+    <p class="blog-count" id="blog-count" aria-live="polite"></p>
+
+    <div class="blog-cards" id="blog-cards">
+      {posts.map((post) => {
+        const cover = coverOf(post);
+        const topic = topicBySlug[post.id] ?? 'Approfondimenti';
+        return (
+          <article
+            class="blog-card"
+            data-year={post.published.getFullYear()}
+            data-month={post.published.getMonth() + 1}
+            data-topic={topic}
+            data-text={`${post.title} ${post.description} ${topic}`.toLowerCase()}
+          >
+            <a href={`/blog/${post.id}/`} tabindex="-1" aria-hidden="true">
+              <img src={cover.src} alt={cover.alt} width="720" height="450" loading="lazy" decoding="async" />
+            </a>
+            <p class="blog-meta">
+              <span class="blog-topic">{topic}</span>
+              <time datetime={post.published.toISOString()}>{dateFormat.format(post.published)}</time>
+              {post.draft && <span class="up-badge up-badge-warn">Bozza</span>}
+            </p>
+            <h2><a href={`/blog/${post.id}/`}>{post.title}</a></h2>
+            <p>{post.description}</p>
+            <a class="read-guide" href={`/blog/${post.id}/`}>Leggi l’articolo →</a>
+          </article>
+        );
+      })}
+    </div>
+    <p class="blog-empty" id="blog-empty" hidden>Nessun articolo corrisponde ai filtri scelti. <button type="button" id="filter-reset-empty" class="filter-reset-link">Azzera i filtri</button> per vedere tutti gli articoli.</p>
+
+    <h2>Vuoi capirlo per la tua azienda?</h2>
+    <p>Gli articoli sono un primo orientamento. Per una valutazione sul tuo caso, <a href="/richiedi-consulenza/?origine=blog&campagna=blog-indice">compila il form</a>: un consulente ti ricontatterà per la consulenza gratuita.</p>
+  </section>
+</Base>
+
+<script is:inline>
+  (function () {
+    var year = document.getElementById('filter-year');
+    var month = document.getElementById('filter-month');
+    var topic = document.getElementById('filter-topic');
+    var text = document.getElementById('filter-text');
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#blog-cards .blog-card'));
+    var count = document.getElementById('blog-count');
+    var empty = document.getElementById('blog-empty');
+    var currentYear = String(new Date().getFullYear());
+    if (Array.prototype.some.call(year.options, function (o) { return o.value === currentYear; })) {
+      year.value = currentYear;
+    }
+    function apply() {
+      var q = text.value.trim().toLowerCase();
+      var visible = 0;
+      cards.forEach(function (card) {
+        var show =
+          (!year.value || card.dataset.year === year.value) &&
+          (!month.value || card.dataset.month === month.value) &&
+          (!topic.value || card.dataset.topic === topic.value) &&
+          (!q || card.dataset.text.indexOf(q) !== -1);
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      count.textContent = visible === 1 ? '1 articolo' : visible + ' articoli';
+      empty.hidden = visible !== 0;
+    }
+    function reset() {
+      year.value = '';
+      month.value = '';
+      topic.value = '';
+      text.value = '';
+      apply();
+    }
+    [year, month, topic].forEach(function (el) { el.addEventListener('change', apply); });
+    text.addEventListener('input', apply);
+    document.getElementById('filter-reset').addEventListener('click', reset);
+    document.getElementById('filter-reset-empty').addEventListener('click', reset);
+    apply();
+  })();
+</script>
+
+<style>
+  .blog-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 1.5rem 0 0.5rem; }
+  .filter-field { display: flex; flex-direction: column; gap: 0.25rem; }
+  .filter-field label { font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .filter-field select, .filter-field input { padding: 0.55rem 0.75rem; border: 1px solid var(--line, #ccc); border-radius: 8px; font: inherit; background: inherit; color: inherit; }
+  .filter-search { flex: 1 1 180px; }
+  .filter-reset { padding: 0.55rem 1rem; border: 1px solid var(--line, #ccc); border-radius: 8px; background: transparent; font: inherit; cursor: pointer; }
+  .filter-reset-link { background: none; border: none; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; color: inherit; }
+  .blog-count { font-size: 0.9rem; opacity: 0.75; margin: 0.25rem 0 1rem; }
+  .blog-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin: 1rem 0 2.5rem; }
+  .blog-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; display: block; }
+  .blog-meta { font-size: 0.85rem; opacity: 0.8; margin: 0.75rem 0 0.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+  .blog-topic { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; }
+  .blog-card h2 { font-size: 1.25rem; margin: 0.25rem 0 0.5rem; }
+  .blog-empty { margin: 1rem 0 2.5rem; }
+  @media (max-width: 640px) {
+    .blog-filters { flex-direction: column; align-items: stretch; }
+    .filter-reset { align-self: flex-start; }
+  }
+</style>
