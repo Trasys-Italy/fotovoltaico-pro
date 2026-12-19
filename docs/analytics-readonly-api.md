@@ -1,0 +1,85 @@
+# API di lettura Analytics/SEO
+
+Endpoint macchina-macchina in **sola lettura** sui dati aggregati già raccolti
+dal plugin TPS SEO Manager (log del server, Search Console, indicizzazione,
+salute del sito, crawler, Bing, PageSpeed). Serve a Muse per baseline,
+diagnosi e verifica degli interventi SEO senza sessione browser, password o
+2FA. Nessun dato personale, nessun contenuto dei lead, nessuna scrittura
+sulle tabelle dati.
+
+**GA4 non è collegato** al TPS SEO Manager: la rotta `ga4-summary` risponde
+`data_status: "not_configured"` finché una proprietà GA4 non verrà collegata
+(tag in produzione con consenso, poi lettura via account di servizio).
+
+## Autenticazione
+
+Chiave Bearer singola. Lato server si conserva solo l'hash SHA-256 in
+`analytics-api.json` nella cartella privata dell'ambiente (0600, fuori dal
+webroot, stesso pattern di `meta-smm.json`). La chiave si genera sul server:
+
+```bash
+php backend/tools/analytics-api-key.php generate --env=production
+php backend/tools/analytics-api-key.php status   --env=production
+php backend/tools/analytics-api-key.php revoke   --env=production
+```
+
+`generate` stampa la chiave **una sola volta**: va inserita subito nel flusso
+sicuro di Muse, mai in chat, email o repository. Se una chiave esiste già,
+`generate` la ruota e la precedente resta valida come seconda chiave finché
+non viene revocata o sostituita da un'altra rotazione.
+
+Senza chiave configurata l'endpoint risponde `503 not_configured`; con chiave
+errata `401 unauthorized` generico. Dopo 10 richieste respinte in 10 minuti
+lo stesso indirizzo resta fuori per il resto della finestra (come
+`promote-api.php`); tetto complessivo 120 richieste al minuto per indirizzo.
+
+## Rotte
+
+Base: `GET https://fotovoltaicopro.it/backend/analytics-api.php?route=...`
+Solo `GET` (altri metodi: `405`). Parametri comuni: `from`/`to`
+(`YYYY-MM-DD`, massimo 366 giorni; default ultimi 28 giorni), `limit`
+(1–1000, default 100), `offset`, `compare=previous` dove previsto.
+
+| route | Contenuto |
+|---|---|
+| `status` | Fonti configurate, ultimo giorno con dati per fonte, ultimi lavori del plugin |
+| `traffic` | Totali log (viste, visitatori, ingressi da ricerca), serie giornaliera, canali, pagine, sorgenti, campagne UTM, 404 |
+| `gsc-summary` | Clic, impressioni, CTR, posizione Search Console, serie giornaliera, paese e dispositivo |
+| `gsc-queries` / `gsc-pages` | Query o pagine aggregate, con periodo precedente |
+| `gsc-page-queries&page=<url>` | Query che portano traffico a una pagina |
+| `indexing[&url=<url fotovoltaicopro.it>]` | Stato di indicizzazione URL Inspection |
+| `health` | Ultimo controllo salute sito: punteggio, conteggi, problemi per pagina |
+| `crawlers` | Bot dai log aggregati, Googlebot giornaliero, ultimo crawl per pagina |
+| `bing` | Clic e impressioni Bing, query e pagine |
+| `pagespeed[&device=mobile\|desktop]` | Ultima misura PageSpeed per pagina e andamento settimanale |
+| `opportunities` | Query+pagina in posizione 4–20 e pagine con CTR sotto l'atteso |
+| `keywords` | Parole chiave seguite: posizione, variazione, pagina posizionata |
+| `ga4-summary` | `not_configured` finché GA4 non è collegato |
+
+Ogni risposta dichiara `source`, `period`, `generated_at`, `data_status`
+(`complete` | `partial` | `empty` | `not_configured`), `freshness` con
+`last_data_date`, `totals` e `rows`. Errori:
+`{"error": {"code": "...", "message": "..."}}` con codici stabili
+(`unauthorized`, `bad_request`, `method_not_allowed`, `rate_limited`,
+`not_configured`, `source_unavailable`).
+
+## Esempi
+
+```bash
+curl -s -H "Authorization: Bearer $FVP_ANALYTICS_KEY" \
+  "https://fotovoltaicopro.it/backend/analytics-api.php?route=status"
+
+curl -s -H "Authorization: Bearer $FVP_ANALYTICS_KEY" \
+  "https://fotovoltaicopro.it/backend/analytics-api.php?route=gsc-summary&from=2026-11-21&to=2026-12-18&compare=previous"
+```
+
+## Pubblicazione
+
+I file `backend/analytics-api.php`, `backend/analytics-api-core.php` e
+`backend/tools/analytics-api-key.php` rientrano nel pacchetto produzione
+(tutti i file `backend/` versionati) e nell'overlay workspaces di
+`scripts/publish-lead-capture.py`, pubblicato dal workflow
+`fvp-production-package` con il messaggio di commit censito
+`Publish Fotovoltaico Pro CRM and SMM workspaces`.
+
+Test: `php tests/analytics-api.php` (SQLite, nessun dato reale).
