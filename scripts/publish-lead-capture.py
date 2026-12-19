@@ -11,7 +11,9 @@ for the read-only Analytics API on cPanel PHP-FPM (PR #101) and the
 also preserved by the manual Blog editor on article republish
 (retry after unverified live state), plus SEO health/indexing fixes and
 the Foto plugin fix button with pre-enabled Google auto-correction (PR #104,
-workspaces overlay publish).
+workspaces overlay publish), plus WhatsApp 320 471 55 99 (wa.me) next to
+«Contattami» and in the footer social list; site stays Italian only
+(hreflang it, English later) (PR #105 markers + Antonio 2026-12-19 22:02).
 """
 import hashlib
 import io
@@ -86,6 +88,42 @@ def add_contattami_button(page, name):
     out.append(page[cursor:])
     return b"".join(out)
 
+
+
+WHATSAPP_HREF = b"https://wa.me/393204715599"
+WHATSAPP_SVG = (b'<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" '
+                b'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
+                b'stroke-linejoin="round"><path d="M20.5 11.6a8.6 8.6 0 0 1-12.8 7.5L3 20.5l1.4-4.6'
+                b'a8.6 8.6 0 1 1 16.1-4.3Z"/><path d="M8 7.6c-.7.4-.9 1.4-.6 2.4 1 3.2 3.6 5.3 6.6 '
+                b'5.8 1.1.2 2-.4 2.3-1.3l-2.5-1.6-1.1 1c-1.7-.7-2.8-1.8-3.5-3.4l.8-1.1-1.2-2Z"/></svg>')
+WHATSAPP_LINK = (b'<a class="fvp-whatsapp" href="' + WHATSAPP_HREF + b'" target="_blank" rel="noopener" '
+                 b'aria-label="Scrivici su WhatsApp al numero 320 471 55 99">' + WHATSAPP_SVG +
+                 b'<span>WhatsApp <strong>320 471 55 99</strong></span></a>')
+CONTATTAMI_P = re.compile(rb'<p\b[^>]*>\s*<a\b[^>]*class="[^"]*fvp-contattami[^"]*"[^>]*>Contattami</a>\s*</p>')
+
+
+def add_whatsapp_link(page, name):
+    """WhatsApp 320 471 55 99 (Antonio 2026-12-19): icona cliccabile wa.me.
+
+    Vicino al tasto «Contattami» quando c'e'; altrimenti nella lista social
+    del footer. Idempotente: se wa.me e' gia' in pagina non duplica.
+    """
+    if WHATSAPP_HREF in page:
+        return page
+    page, count = CONTATTAMI_P.subn(lambda m: m.group(0) + b"\n<p>" + WHATSAPP_LINK + b"</p>", page, count=1)
+    if count:
+        return page
+    page, count = re.subn(rb'(<ul\b[^>]*class="[^"]*up-social[^"]*"[^>]*>)',
+                          lambda m: m.group(1) + b"<li>" + WHATSAPP_LINK + b"</li>", page, count=1)
+    return page
+
+
+def ensure_lead_css(page, css, name):
+    """Stili Contattami/WhatsApp in pagina anche se la nav li ha gia' (PR #93)."""
+    if (b"fvp-contattami" in page or b"fvp-whatsapp" in page) and b".fvp-whatsapp" not in page \
+            and page.count(b"</head>") == 1:
+        return page.replace(b"</head>", b"<style>" + css + b"</style></head>", 1)
+    return page
 
 HTACCESS_MARKER = b"# BEGIN FVP analytics Authorization passthrough"
 
@@ -339,6 +377,8 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
         for name in [*pages, *added_pages]:
             if name.endswith(".html"):
                 changes[name] = add_contattami_button(changes[name], name)
+                changes[name] = add_whatsapp_link(changes[name], name)
+                changes[name] = ensure_lead_css(changes[name], css, name)
         touched = []
         try:
             for name, value in changes.items():
@@ -367,16 +407,26 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("blog/", b"<title>Blog | Fotovoltaico Pro</title>"),
                 ("blog/", b'id="blog-filters"'), ("blog/", b'id="filter-year"'),
                 ("blog/", b'class="blog-cards"'), ("blog/", b'class="blog-card"'),
-                ("seguici/", b"campagna=seguici-social"),
-                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b"campagna=blog-prima-capisci"),
-                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b"campagna=blog-5-domande"),
-                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b"campagna=blog-accumulo"),
                 # Tasto «Contattami» vicino a «Compila il form» (2026-12-19).
-                ("blog/", b'campagna=blog-indice">Contattami</a>'),
-                ("seguici/", b'campagna=seguici-social">Contattami</a>'),
-                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'campagna=blog-prima-capisci">Contattami</a>'),
-                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'campagna=blog-5-domande">Contattami</a>'),
-                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'campagna=blog-accumulo">Contattami</a>'),
+                # Marker sul tasto, non sul parametro campagna: le pagine
+                # articolo live preservate hanno href reali diversi da quelli
+                # del repository (es. campagna=<slug> sull'accumulo,
+                # campagna=seguici su Seguici) e l'iniezione copia l'href
+                # esistente; pretendere i valori del repository faceva
+                # fallire il check HTTP e scattare il rollback di tutto.
+                ("blog/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("seguici/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                # WhatsApp 320 471 55 99 cliccabile wa.me (Antonio 2026-12-19).
+                ("", b'href="https://wa.me/393204715599"'),
+                ("blog/", b'href="https://wa.me/393204715599"'),
+                ("seguici/", b'href="https://wa.me/393204715599"'),
+                ("configuratore/", b'href="https://wa.me/393204715599"'),
+                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'href="https://wa.me/393204715599"'),
+                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'href="https://wa.me/393204715599"'),
+                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'href="https://wa.me/393204715599"'),
             ]
             if form_only:
                 public_checks = [("richiedi-consulenza/", b'id="lead-form"')]

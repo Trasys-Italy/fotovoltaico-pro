@@ -40,6 +40,8 @@ check(substr_count($withBtn, 'fvp-contattami') === 1 && str_contains($withBtn, $
 $addedBtn = blogEditorRenderBody('[Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-accumulo): ricontatto gratuito.');
 check(substr_count($addedBtn, 'fvp-contattami') === 1 && str_contains($addedBtn, $btn), 'tasto Contattami aggiunto se manca');
 check(blogEditorAddContattami($addedBtn) === $addedBtn, 'tasto Contattami idempotente');
+check(substr_count($addedBtn, 'href="https://wa.me/393204715599"') === 1 && str_contains($addedBtn, '320 471 55 99'), 'WhatsApp wa.me accanto a Contattami');
+check(blogEditorAddWhatsapp($addedBtn) === $addedBtn, 'WhatsApp idempotente');
 
 $article = '<!DOCTYPE html><html lang="it"><head><title>Vecchio | Fotovoltaico Pro</title>'
     . '<meta name="description" content="Vecchia."><link rel="canonical" href="https://fotovoltaicopro.it/blog/' . $slug . '/">'
