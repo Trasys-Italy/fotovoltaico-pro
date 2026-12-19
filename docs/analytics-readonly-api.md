@@ -89,7 +89,16 @@ curl -s -H "Authorization: Bearer $FVP_ANALYTICS_KEY" \
 
 ## Pubblicazione
 
-I file `backend/analytics-api.php`, `backend/analytics-api-core.php` e
+Su cPanel PHP-FPM/CGI Apache scarta l'header `Authorization` prima di PHP
+(401 anche con chiave corretta): `backend/.htaccess` contiene il blocco
+marcato di passthrough (`SetEnvIf` + `RewriteRule E=HTTP_AUTHORIZATION` +
+`CGIPassAuth`), unito in pubblicazione all'eventuale `.htaccess` già
+presente in produzione senza sovrascrivere le regole esistenti. L'endpoint
+legge `HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION` e gli header
+grezzi (`getallheaders`/`apache_request_headers`).
+
+I file `backend/analytics-api.php`, `backend/analytics-api-core.php`,
+`backend/.htaccess` e
 `backend/tools/analytics-api-key.php` rientrano nel pacchetto produzione
 (tutti i file `backend/` versionati) e nell'overlay workspaces di
 `scripts/publish-lead-capture.py`, pubblicato dal workflow

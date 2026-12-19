@@ -229,4 +229,38 @@ $html = tpsSeoTechnical($manager);
 apiCheck(!isset($_SESSION['seo_analytics_key_once']) && !str_contains($html, $panelKey2),
     'pannello: chiusura esplicita rimuove la chiave dalla pagina');
 
+// Recapito header Authorization (cPanel PHP-FPM/CGI lo scarta prima di PHP):
+// fallback REDIRECT_HTTP_AUTHORIZATION e header grezzi, priorita' a HTTP_*.
+apiCheck(TpsAnalyticsApi::authorizationHeader(['HTTP_AUTHORIZATION' => 'Bearer aaa']) === 'Bearer aaa',
+    'header: HTTP_AUTHORIZATION');
+apiCheck(TpsAnalyticsApi::authorizationHeader(['REDIRECT_HTTP_AUTHORIZATION' => 'Bearer bbb']) === 'Bearer bbb',
+    'header: fallback REDIRECT_HTTP_AUTHORIZATION');
+apiCheck(TpsAnalyticsApi::authorizationHeader(['HTTP_AUTHORIZATION' => '', 'REDIRECT_HTTP_AUTHORIZATION' => 'Bearer ccc']) === 'Bearer ccc',
+    'header: HTTP vuoto, usa REDIRECT');
+apiCheck(TpsAnalyticsApi::authorizationHeader([], ['Authorization' => 'Bearer ddd']) === 'Bearer ddd',
+    'header: getallheaders Authorization');
+apiCheck(TpsAnalyticsApi::authorizationHeader([], ['authorization' => 'Bearer eee']) === 'Bearer eee',
+    'header: apache_request_headers minuscolo');
+apiCheck(TpsAnalyticsApi::authorizationHeader(['HTTP_AUTHORIZATION' => 'Bearer fff'], ['Authorization' => 'Bearer ggg']) === 'Bearer fff',
+    'header: priorita a HTTP_AUTHORIZATION');
+apiCheck(TpsAnalyticsApi::authorizationHeader([]) === '' && TpsAnalyticsApi::authorizationHeader([], null) === '',
+    'header: assente resta vuoto');
+// Il blocco .htaccess di passthrough deve esistere nel repository ed essere
+// incluso nell'overlay di pubblicazione workspaces.
+$htaccess = (string)file_get_contents(__DIR__ . '/../backend/.htaccess');
+apiCheck(str_contains($htaccess, 'SetEnvIf Authorization') && str_contains($htaccess, 'E=HTTP_AUTHORIZATION'),
+    'htaccess: blocco Authorization passthrough presente');
+$publish = (string)file_get_contents(__DIR__ . '/../scripts/publish-lead-capture.py');
+apiCheck(str_contains($publish, '"backend/.htaccess"') && str_contains($publish, 'merge_backend_htaccess'),
+    'htaccess: incluso in overlay con merge non distruttivo');
+// Il plugin SEO Manager deve arrivare in produzione con l'overlay workspaces,
+// altrimenti il riquadro chiave PR #99 non si renderizza (notice vecchio).
+apiCheck(str_contains($publish, 'backend/plugins/tps-seo-manager')
+    && str_contains($publish, 'Copia la chiave'),
+    'overlay: plugin SEO Manager incluso con controllo marker riquadro chiave');
+$panels = (string)file_get_contents(__DIR__ . '/../tps/plugins/tps-seo-manager/src/panels.php');
+apiCheck(str_contains($panels, 'Chiave API da copiare ora') && str_contains($panels, 'Copia la chiave')
+    && !str_contains($panels, 'Copiala ORA'),
+    'pannello: campo copia nel riquadro, chiave fuori dal notice generico');
+
 echo "analytics-api: ok\n";
