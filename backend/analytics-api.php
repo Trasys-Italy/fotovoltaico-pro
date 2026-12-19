@@ -29,12 +29,11 @@ if ($env === null) $send(403, ['error' => ['code' => 'forbidden', 'message' => '
 define('WEB_CORE_ENVIRONMENT', $env);
 try {
     $dir = webCorePrivateDir($env);
-    $auth = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? '');
-    if ($auth === '' && function_exists('getallheaders')) {
-        foreach (getallheaders() ?: [] as $name => $value) {
-            if (strtolower((string)$name) === 'authorization') { $auth = (string)$value; break; }
-        }
+    $headers = function_exists('getallheaders') ? (getallheaders() ?: null) : null;
+    if ($headers === null && function_exists('apache_request_headers')) {
+        $headers = apache_request_headers() ?: null;
     }
+    $auth = TpsAnalyticsApi::authorizationHeader($_SERVER, $headers);
     // Prima il controllo chiave senza database: 503 se non configurata, 401 se errata.
     $gate = new TpsAnalyticsApi(null, $dir, $dir . '/plugin-data/tps-seo-manager');
     if (TpsAnalyticsApi::loadKeys($dir) === []) {

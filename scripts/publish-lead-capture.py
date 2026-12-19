@@ -4,7 +4,7 @@ The workspaces overlay also installs the SMM Meta plugin, sync worker,
 minimal native-lead validation, the read-only Analytics/SEO API for Muse
 (key visible in the SEO Manager panel box, PR #99; deploy retry after FTPS failure)
 and the manual Blog editor in the operational panel, Post section
-(blog editorial revision articles refresh, PR #100).
+(blog editorial revision and covers, PR #98).
 """
 import hashlib
 import io
@@ -47,6 +47,23 @@ def add_editorial_navigation(page, css, name):
     if count != 1 or page.count(b"</head>") != 1:
         raise ValueError("Unexpected navigation markup in " + name)
     return page.replace(b"</head>", b"<style>" + css + b"</style></head>", 1)
+
+
+HTACCESS_MARKER = b"# BEGIN FVP analytics Authorization passthrough"
+
+
+def merge_backend_htaccess(existing, block):
+    """Unisce il blocco Authorization passthrough all'.htaccess live.
+
+    Non sovrascrive mai regole esistenti in produzione (handler PHP cPanel,
+    sicurezza backend): se il blocco c'e' gia', il file live resta com'e'.
+    """
+    if existing is None:
+        return block
+    if HTACCESS_MARKER in existing:
+        return existing
+    separator = b"" if existing.endswith(b"\n") else b"\n"
+    return existing + separator + b"\n" + block
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -109,6 +126,17 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             if not (plugin_root / ".twc-files.json").is_file():
                 raise RuntimeError("SMM plugin integrity manifest missing")
             plugin_assets = [path.relative_to(root).as_posix() for path in sorted(plugin_root.rglob("*")) if path.is_file()]
+            # Include anche il plugin SEO Manager: senza, il pannello tecnico
+            # in produzione resta alla versione vecchia (chiave API solo nel
+            # notice generico, niente campo/pulsante Copia: PR #99 mai arrivata).
+            seo_root = root / "backend/plugins/tps-seo-manager"
+            if not (seo_root / ".twc-files.json").is_file():
+                raise RuntimeError("SEO Manager plugin integrity manifest missing")
+            seo_assets = [path.relative_to(root).as_posix() for path in sorted(seo_root.rglob("*")) if path.is_file()]
+            panels = (seo_root / "src/panels.php").read_bytes()
+            if b"Copia la chiave" not in panels or b"Chiave API da copiare ora" not in panels:
+                raise RuntimeError("SEO Manager panel in package lacks the API key copy box")
+            plugin_assets = [*plugin_assets, *seo_assets]
             directories = tuple(dict.fromkeys([*directories, "backend/tools",
                                                *[str(Path(name).parent) for name in plugin_assets]]))
             backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php",
@@ -116,7 +144,10 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                              # API di lettura Analytics/SEO per Muse (sola lettura,
                              # chiave privata fuori dal webroot: docs/analytics-readonly-api.md).
                              "backend/analytics-api.php", "backend/analytics-api-core.php",
-                             "backend/tools/analytics-api-key.php"],
+                             "backend/tools/analytics-api-key.php",
+                             # Passthrough Authorization per PHP-FPM/CGI cPanel:
+                             # unito in pubblicazione all'.htaccess live.
+                             "backend/.htaccess"],
                              key=lambda name: name.endswith("/twc-plugin.json"))
     if funnels:
         directories = ()
@@ -216,6 +247,9 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 raise
 
         backup = {name: read(name, (name not in pages or name.startswith("blog/")) and not staff_smtp) for name in changes}
+        if workspaces and "backend/.htaccess" in changes:
+            changes["backend/.htaccess"] = merge_backend_htaccess(
+                backup["backend/.htaccess"], changes["backend/.htaccess"])
         if not (workspaces or funnels or catalog or notifications or staff_smtp or smm_meta) and not form_only and b'fvp-home-20261208' not in backup["index.html"]:
             raise ValueError("Unexpected live homepage version")
         if notifications:

@@ -70,6 +70,30 @@ final class TpsAnalyticsApi
         return 'fvp_' . rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     }
 
+    /**
+     * Recupera l'header Authorization da $_SERVER o dagli header grezzi.
+     * Su cPanel PHP-FPM/CGI Apache scarta Authorization prima di PHP: il
+     * blocco in backend/.htaccess lo re-inietta come HTTP_AUTHORIZATION
+     * (SetEnvIf) o REDIRECT_HTTP_AUTHORIZATION (RewriteRule con E=).
+     * Qui leggiamo tutte le varianti note, in ordine.
+     *
+     * @param array<string,mixed> $server  tipicamente $_SERVER
+     * @param array<string,string>|null $headers getallheaders()/apache_request_headers()
+     */
+    public static function authorizationHeader(array $server, ?array $headers = null): string
+    {
+        foreach (['HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION'] as $name) {
+            $value = $server[$name] ?? '';
+            if (is_string($value) && trim($value) !== '') return trim($value);
+        }
+        foreach ($headers ?? [] as $name => $value) {
+            if (strtolower((string)$name) === 'authorization' && trim((string)$value) !== '') {
+                return trim((string)$value);
+            }
+        }
+        return '';
+    }
+
     private function authorized(?string $auth): bool
     {
         if (!is_string($auth) || !preg_match('/^Bearer ([A-Za-z0-9_-]{32,128})$/D', trim($auth), $m)) return false;
