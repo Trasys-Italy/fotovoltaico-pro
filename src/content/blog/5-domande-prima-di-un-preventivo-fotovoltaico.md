@@ -25,4 +25,6 @@ Se tra le risposte c'è il dubbio sulla batteria, leggi anche [accumulo sì o no
 
 [Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-5-domande): un consulente ti ricontatterà per la consulenza gratuita e le raccoglierete insieme.
 
+<p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&campagna=blog-5-domande">Contattami</a></p>
+
 *Questo articolo è nato dal carosello pubblicato su [Instagram](https://www.instagram.com/p/DhBdYk9joMG/) e [Facebook](https://facebook.com/61597328375241/posts/pfbid0gV3NzJ2KKHbRvA17cnB6sAvev5o4bzZFtYztowCESZJ5kUajKYhYmBQ3qDrbdaTyl/).*

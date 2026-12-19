@@ -6,7 +6,9 @@ minimal native-lead validation, the read-only Analytics/SEO API for Muse
 and the manual Blog editor in the operational panel, Post section
 (blog editorial revision and covers, PR #98), the SEO Manager plugin
 (API key copy box, PR #99) and the Authorization passthrough .htaccess
-for the read-only Analytics API on cPanel PHP-FPM (PR #101).
+for the read-only Analytics API on cPanel PHP-FPM (PR #101) and the
+«Contattami» button next to every «Compila il form» link (PR #103),
+also preserved by the manual Blog editor on article republish.
 """
 import hashlib
 import io
@@ -49,6 +51,37 @@ def add_editorial_navigation(page, css, name):
     if count != 1 or page.count(b"</head>") != 1:
         raise ValueError("Unexpected navigation markup in " + name)
     return page.replace(b"</head>", b"<style>" + css + b"</style></head>", 1)
+
+
+COMPILA_FORM = re.compile(
+    rb'<p\b[^>]*>(?:(?!</p>).)*?<a\b[^>]*href="(?P<href>/richiedi-consulenza/[^"]*)"[^>]*>'
+    rb'\s*[Cc]ompila il form\s*</a>(?:(?!</p>).)*?</p>',
+    re.S,
+)
+
+
+def add_contattami_button(page, name):
+    """Tasto «Contattami» vicino a ogni link «Compila il form» (Antonio 2026-12-19).
+
+    Idempotente: se dopo il paragrafo c'e' gia' un tasto fvp-contattami prima
+    del prossimo «Compila il form», non duplica. Serve anche alle pagine
+    articolo live preservate, che non vengono rigenerate dalla build.
+    """
+    matches = list(COMPILA_FORM.finditer(page))
+    if not matches:
+        return page
+    out = []
+    cursor = 0
+    for index, match in enumerate(matches):
+        following_end = matches[index + 1].start() if index + 1 < len(matches) else len(page)
+        out.append(page[cursor:match.end()])
+        if b"fvp-contattami" not in page[match.end():following_end]:
+            button = (b'\n<p><a class="fvp-lead-cta fvp-contattami" href="' + match.group("href")
+                      + b'">Contattami</a></p>')
+            out.append(button)
+        cursor = match.end()
+    out.append(page[cursor:])
+    return b"".join(out)
 
 
 HTACCESS_MARKER = b"# BEGIN FVP analytics Authorization passthrough"
@@ -298,6 +331,11 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 changes[name] = add_editorial_navigation(backup[name], css, name)
             else:
                 changes[name] = add_editorial_navigation(changes[name], css, name)
+        # Tasto «Contattami» vicino a «Compila il form» su tutte le pagine
+        # HTML pubblicate (home, blog, articoli preservati, Seguici, ecc.).
+        for name in [*pages, *added_pages]:
+            if name.endswith(".html"):
+                changes[name] = add_contattami_button(changes[name], name)
         touched = []
         try:
             for name, value in changes.items():
@@ -330,6 +368,12 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b"campagna=blog-prima-capisci"),
                 ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b"campagna=blog-5-domande"),
                 ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b"campagna=blog-accumulo"),
+                # Tasto «Contattami» vicino a «Compila il form» (2026-12-19).
+                ("blog/", b'campagna=blog-indice">Contattami</a>'),
+                ("seguici/", b'campagna=seguici-social">Contattami</a>'),
+                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'campagna=blog-prima-capisci">Contattami</a>'),
+                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'campagna=blog-5-domande">Contattami</a>'),
+                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'campagna=blog-accumulo">Contattami</a>'),
             ]
             if form_only:
                 public_checks = [("richiedi-consulenza/", b'id="lead-form"')]
