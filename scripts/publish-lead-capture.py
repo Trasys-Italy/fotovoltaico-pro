@@ -7,7 +7,8 @@ and the manual Blog editor in the operational panel, Post section
 (blog editorial revision and covers, PR #98), the SEO Manager plugin
 (API key copy box, PR #99) and the Authorization passthrough .htaccess
 for the read-only Analytics API on cPanel PHP-FPM (PR #101) and the
-«Contattami» button next to every «Compila il form» link (PR #103).
+«Contattami» button next to every «Compila il form» link (PR #103),
+also preserved by the manual Blog editor on article republish.
 """
 import hashlib
 import io
