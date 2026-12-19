@@ -33,7 +33,7 @@ def add_editorial_navigation(page, css, name):
     if href in page:
         # La CTA è già nella nav del tema (tps.config): non iniettarne una
         # seconda. Rimuovi eventuali duplicati iniettati in pubblicazioni
-        # precedenti, tenendo la CTA originale del tema.
+        # precedenti, tenendo la CTA originale del tema (PR #93).
         if page.count(href) > 1 and link in page:
             page = page.replace(link, b"", 1)
         return page
