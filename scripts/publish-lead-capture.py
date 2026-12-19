@@ -13,7 +13,7 @@ also preserved by the manual Blog editor on article republish
 the Foto plugin fix button with pre-enabled Google auto-correction (PR #104,
 workspaces overlay publish), plus WhatsApp 320 471 55 99 (wa.me) next to
 «Contattami» and in the footer social list; site stays Italian only
-(hreflang it, English later) (PR #105 markers + Antonio 2026-12-19 22:02).
+(hreflang it, English later) (PR #106, Antonio 2026-12-19 22:02; publish trigger).
 """
 import hashlib
 import io
