@@ -20,3 +20,8 @@
 .fvp-contattami { margin:0.25rem 0 0.75rem; }
 button.fvp-lead-cta { cursor:pointer; }
 button.fvp-lead-cta:disabled { cursor:wait; opacity:.65; }
+/* WhatsApp Fotovoltaico Pro 320 471 55 99 accanto a Contattami/footer (Antonio 2026-12-19). */
+.fvp-whatsapp { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 14px; margin:0.25rem 0 0.75rem; border:2px solid #1faa55; border-radius:8px; color:#0b6b34; font:inherit; font-weight:750; text-decoration:none; background:#fff; }
+.fvp-whatsapp:hover { background:#e7f8ee; }
+.fvp-whatsapp:focus-visible { outline:3px solid #1faa55; outline-offset:3px; }
+.up-social .fvp-whatsapp { margin:0; }

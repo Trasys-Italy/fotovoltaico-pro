@@ -128,15 +128,36 @@ function blogEditorDateIt(string $ymd): string
  * se nel corpo reso manca, lo aggiunge dopo il paragrafo del link con la
  * stessa destinazione tracciata. Idempotente.
  */
+function blogEditorWhatsappLink(): string
+{
+    return '<p><a class="fvp-whatsapp" href="https://wa.me/393204715599" target="_blank" rel="noopener" '
+        . 'aria-label="Scrivici su WhatsApp al numero 320 471 55 99">'
+        . '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.6 8.6 0 0 1-12.8 7.5L3 20.5l1.4-4.6a8.6 8.6 0 1 1 16.1-4.3Z"/><path d="M8 7.6c-.7.4-.9 1.4-.6 2.4 1 3.2 3.6 5.3 6.6 5.8 1.1.2 2-.4 2.3-1.3l-2.5-1.6-1.1 1c-1.7-.7-2.8-1.8-3.5-3.4l.8-1.1-1.2-2Z"/></svg>'
+        . '<span>WhatsApp <strong>320 471 55 99</strong></span></a></p>';
+}
+
+/** WhatsApp 320 471 55 99 accanto a «Contattami» (Antonio 2026-12-19). Idempotente. */
+function blogEditorAddWhatsapp(string $html): string
+{
+    if (str_contains($html, 'wa.me/393204715599')) return $html;
+    return (string)preg_replace(
+        '~(<p\b[^>]*>\s*<a\b[^>]*class="[^"]*fvp-contattami[^"]*"[^>]*>Contattami</a>\s*</p>)~D',
+        '$1' . "\n" . blogEditorWhatsappLink(),
+        $html,
+        1
+    );
+}
+
 function blogEditorAddContattami(string $html): string
 {
-    if (str_contains($html, 'fvp-contattami')) return $html;
-    return (string)preg_replace_callback(
+    if (str_contains($html, 'fvp-contattami')) return blogEditorAddWhatsapp($html);
+    $out = (string)preg_replace_callback(
         '~<p\b[^>]*>(?:(?!</p>).)*?<a\b[^>]*href="(/richiedi-consulenza/[^"]*)"[^>]*>\s*[Cc]ompila il form\s*</a>(?:(?!</p>).)*?</p>~sD',
         static fn(array $m): string => $m[0] . "\n" . '<p><a class="fvp-lead-cta fvp-contattami" href="'
             . htmlspecialchars(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8') . '">Contattami</a></p>',
         $html
     );
+    return blogEditorAddWhatsapp($out);
 }
 
 /** Markdown articolo -> HTML. La foto locale con alt descrittivo è ammessa come nel repository. */
@@ -146,6 +167,11 @@ function blogEditorRenderBody(string $md): string
     $md = preg_replace_callback(
         '~^<p><a class="fvp-lead-cta fvp-contattami" href="(/richiedi-consulenza/\?[^"<>]*)">Contattami</a></p>$~mD',
         static fn(array $m): string => 'TPSBTN-' . base64_encode($m[1]),
+        $md
+    );
+    $md = preg_replace_callback(
+        '~^<p><a class="fvp-whatsapp" href="https://wa\.me/393204715599"[^<>]*>.*</a></p>$~mD',
+        static fn(array $m): string => 'TPSWA-' . base64_encode('1'),
         $md
     );
     $md = preg_replace_callback(
@@ -163,6 +189,11 @@ function blogEditorRenderBody(string $md): string
         '~<p>TPSBTN-([A-Za-z0-9+/=]+)</p>~D',
         static fn(array $m): string => '<p><a class="fvp-lead-cta fvp-contattami" href="'
             . htmlspecialchars((string)base64_decode($m[1]), ENT_QUOTES, 'UTF-8') . '">Contattami</a></p>',
+        (string)$html
+    );
+    $html = preg_replace_callback(
+        '~<p>TPSWA-[A-Za-z0-9+/=]+</p>~D',
+        static fn(array $m): string => blogEditorWhatsappLink(),
         (string)$html
     );
     return blogEditorAddContattami((string)$html);
