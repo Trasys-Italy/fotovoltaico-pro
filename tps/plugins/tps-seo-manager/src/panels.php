@@ -592,6 +592,24 @@ function tpsSeoAnalyticsKeys(TpsSeoManager $m): ?array
     return TpsAnalyticsApi::loadKeys(tpsSeoAnalyticsPrivateDir($m));
 }
 
+/**
+ * Chiave appena generata, in chiaro solo in sessione server-side per 10 minuti.
+ * Non sta nel notice generico del Core (in cima alla pagina, consumato al primo
+ * render: fuori vista dal form in fondo e perso al refresh): viene renderizzata
+ * dentro il riquadro finché Antonio non la chiude o scade il TTL. Mai in URL,
+ * log, last-actions.json o audit; al logout la sessione viene distrutta.
+ */
+function tpsSeoAnalyticsKeyOnce(): ?string
+{
+    $slot = $_SESSION['seo_analytics_key_once'] ?? null;
+    if (!is_array($slot) || !is_string($slot['key'] ?? null)) return null;
+    if ((int)($slot['expires'] ?? 0) < time()) {
+        unset($_SESSION['seo_analytics_key_once']);
+        return null;
+    }
+    return $slot['key'];
+}
+
 function tpsSeoTechnical(TpsSeoManager $m): string
 {
     $r = new TpsSeoReport($m->db);
@@ -693,11 +711,22 @@ function tpsSeoTechnical(TpsSeoManager $m): string
             true, null);
     } else {
         $apiBody = '<p class="seo-steps">Endpoint in sola lettura <code>/backend/analytics-api.php</code> sui dati Analytics/SEO già raccolti, per Muse. '
-            . 'La chiave si genera qui: viene mostrata <strong>una sola volta</strong> e va copiata subito nel flusso sicuro di Muse, mai in chat, email o repository. '
-            . 'Sul server resta solo l\'hash. Generarne una nuova ruota la chiave: la precedente resta valida come seconda chiave finché non revochi o ruoti di nuovo.</p>';
+            . 'La chiave si genera qui: compare in questo riquadro e va copiata subito nel flusso sicuro di Muse, mai in chat, email o repository. '
+            . 'Resta visibile per 10 minuti o finché non la chiudi; sul server resta solo l\'hash. Generarne una nuova ruota la chiave: la precedente resta valida come seconda chiave finché non revochi o ruoti di nuovo.</p>';
+        $onceKey = tpsSeoAnalyticsKeyOnce();
+        if ($onceKey !== null) {
+            $apiBody .= '<div class="seo-key-once" role="alert"><p><strong>Chiave API da copiare ora</strong> — incollala nel flusso sicuro di Muse, poi chiudi questo avviso. '
+                . 'Se ricarichi la pagina resta visibile per 10 minuti dalla generazione.</p>'
+                . '<label>Chiave API <input type="text" readonly value="' . TpsSeoUi::e($onceKey) . '" '
+                . 'onclick="this.select()" style="width:100%;font-family:monospace"></label>'
+                . '<button type="button" onclick="var i=this.parentNode.querySelector(\'input\');i.select();'
+                . 'if(navigator.clipboard){navigator.clipboard.writeText(i.value);this.textContent=\'Copiata\';}">Copia la chiave</button>'
+                . tpsSeoTechForm('seo_analytics_key_dismiss', '', 'Ho copiato la chiave, chiudi', false)
+                . '</div>';
+        }
         if ($apiKeys !== []) {
             $apiBody .= '<ul class="seo-steps">' . implode('', array_map(
-                fn($k, $i) => '<li>Chiave ' . ($i === 0 ? 'corrente' : 'precedente') . ' · id <code>' . TpsSeoUi::e($k['id']) . '</code> · creata ' . TpsSeoUi::e($k['created_at']) . '</li>',
+                fn($k, $i) => '<li>Chiave ' . ($i === 0 ? 'corrente' : 'precedente') . ' · ID chiave (non è la chiave) <code>' . TpsSeoUi::e($k['id']) . '</code> · creata ' . TpsSeoUi::e($k['created_at']) . '</li>',
                 $apiKeys, array_keys($apiKeys))) . '</ul>';
         }
         $apiBody .= tpsSeoTechForm('seo_analytics_key_generate', '', $apiKeys === [] ? 'Genera la chiave API' : 'Ruota la chiave API', true);
@@ -708,8 +737,8 @@ function tpsSeoTechnical(TpsSeoManager $m): string
         }
         $h .= tpsSeoProvider('analytics-api', 'API di lettura per Muse', $apiKeys === [] ? 'warn' : 'ok',
             $apiKeys === [] ? 'chiave non generata' : count($apiKeys) . ' chiave/i attiva/e',
-            $apiKeys === [] ? 'genera la chiave per collegare Muse ai dati' : 'chiave corrente id ' . TpsSeoUi::e($apiKeys[0]['id']) . ' · creata ' . TpsSeoUi::e($apiKeys[0]['created_at']),
-            $apiBody, $apiKeys === [], null);
+            $apiKeys === [] ? 'genera la chiave per collegare Muse ai dati' : 'ID chiave corrente (non è la chiave) ' . TpsSeoUi::e($apiKeys[0]['id']) . ' · creata ' . TpsSeoUi::e($apiKeys[0]['created_at']),
+            $apiBody, $apiKeys === [] || tpsSeoAnalyticsKeyOnce() !== null, null);
     }
 
     $h .= '</div><details class="seo-prov seo-prov-off" open><summary><span class="seo-prov-name">Ultimi lavori</span></summary><div class="seo-prov-body">'
@@ -787,9 +816,11 @@ function tpsSeoTechDo(TpsSeoManager $m, string $action, array $post): string
             $m->removeGscKey();
             return 'Search Console scollegato. I dati già scaricati restano.';
         case 'seo_analytics_key_generate':
-            // La chiave in chiaro esiste solo in questa risposta (mostrata una volta
-            // nel notice di sessione, poi cancellata): mai in last-actions.json,
-            // log, URL o audit. Sul server resta solo l'hash, come da CLI.
+            // La chiave in chiaro va nello slot di sessione dedicato (TTL 10 minuti,
+            // renderizzato nel riquadro), NON nel messaggio di ritorno: quello finisce
+            // nel notice generico del Core in cima alla pagina, consumato al primo
+            // render e fuori vista dal form. Mai in last-actions.json, log, URL o
+            // audit. Sul server resta solo l'hash, come da CLI.
             try {
                 if (!tpsSeoAnalyticsApiCore()) return 'Non riuscita: endpoint API non disponibile su questo sito.';
                 $dir = tpsSeoAnalyticsPrivateDir($m);
@@ -798,15 +829,20 @@ function tpsSeoTechDo(TpsSeoManager $m, string $action, array $post): string
                 $new = ['id' => bin2hex(random_bytes(4)), 'sha256' => hash('sha256', $key),
                     'created_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Rome')))->format(DATE_ATOM)];
                 TpsAnalyticsApi::saveKeys($dir, array_slice([$new, ...$keys], 0, 2));
-                return 'Chiave API generata. Copiala ORA nel flusso sicuro di Muse: non verrà mostrata di nuovo e non va incollata in chat, email o repository. Chiave: ' . $key
+                $_SESSION['seo_analytics_key_once'] = ['key' => $key, 'expires' => time() + 600];
+                return 'Chiave API generata: la trovi nel riquadro «API di lettura per Muse», campo «Chiave API da copiare ora». Copiala nel flusso sicuro di Muse entro 10 minuti; non va incollata in chat, email o repository.'
                     . ($keys !== [] ? ' La chiave precedente resta valida come seconda chiave finché non la revochi o ruoti di nuovo.' : '');
             } catch (Throwable $e) { return 'Non riuscita: ' . mb_substr($e->getMessage(), 0, 300); }
+        case 'seo_analytics_key_dismiss':
+            unset($_SESSION['seo_analytics_key_once']);
+            return 'Avviso chiave chiuso. La chiave resta valida; se non l\'hai copiata, ruotala per generarne una nuova.';
         case 'seo_analytics_key_revoke':
             if (($post['confirm'] ?? '') !== 'yes') return 'Revoca non confermata.';
             try {
                 if (!tpsSeoAnalyticsApiCore()) return 'Non riuscita: endpoint API non disponibile su questo sito.';
                 $file = TpsAnalyticsApi::keyFile(tpsSeoAnalyticsPrivateDir($m));
                 if (is_file($file) && !unlink($file)) return 'Non riuscita: revoca non completata.';
+                unset($_SESSION['seo_analytics_key_once']);
                 return 'Chiavi API revocate. L\'endpoint risponde 503 not_configured finché non generi una nuova chiave.';
             } catch (Throwable $e) { return 'Non riuscita: ' . mb_substr($e->getMessage(), 0, 300); }
         case 'seo_settings':

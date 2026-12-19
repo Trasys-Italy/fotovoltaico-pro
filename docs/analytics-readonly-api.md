@@ -20,8 +20,14 @@ webroot, stesso pattern di `meta-smm.json`).
 **Percorso principale, senza terminale:** pannello tecnico FVP (backend,
 amministratore tecnico) → sezione **SEO Manager** → riquadro
 **API di lettura per Muse** → **Genera la chiave API** (password attuale +
-codice Authenticator). La chiave viene mostrata **una sola volta**: va copiata
-subito nel flusso sicuro di Muse, mai in chat, email o repository. Dallo
+codice Authenticator). La chiave compare **nel riquadro**, nel campo
+«Chiave API da copiare ora» (sola lettura, con pulsante di copia): va copiata
+subito nel flusso sicuro di Muse, mai in chat, email o repository. Resta
+visibile per 10 minuti dalla generazione — anche ricaricando la pagina — o
+finché non si chiude l'avviso con «Ho copiato la chiave, chiudi»; in chiaro
+esiste solo nella sessione server-side, mai in URL, log o `last-actions.json`.
+L'«ID chiave» mostrato nello stato non è la chiave e non va inserito in Muse.
+Dallo
 stesso riquadro si ruota la chiave e si revocano tutte le chiavi (con
 conferma e riautenticazione); lo stato mostra numero di chiavi, id e data di
 creazione, mai gli hash. Se una chiave esiste già, generarne una nuova la

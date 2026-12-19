@@ -171,10 +171,28 @@ apiCheck(!str_contains($html, hash('sha256', $key2)), 'pannello: hash non mostra
 apiCheck(str_contains($html, 'name="csrf" value="csrf-test"') && str_contains($html, 'name="current_password"')
     && str_contains($html, 'name="otp"'), 'pannello: CSRF e riautenticazione nei form chiave');
 
-// Generazione dal pannello: chiave mostrata una volta, hash 0600, rotazione mantiene la precedente.
+// Generazione dal pannello (flusso reale Core: POST azione → notice di sessione →
+// redirect 303 → GET pagina, con eventuale refresh): la chiave NON sta nel notice
+// generico in cima alla pagina (consumato al primo render, fuori vista dal form),
+// ma in uno slot di sessione dedicato renderizzato dentro il riquadro, visibile
+// finché non viene chiusa o scade il TTL. Hash 0600, rotazione mantiene la precedente.
+unset($_SESSION['seo_analytics_key_once']);
 $msg = tpsSeoTechAction($manager, 'seo_analytics_key_generate', []);
-apiCheck(preg_match('/Chiave: (fvp_[A-Za-z0-9_-]{40,})/', $msg, $mm) === 1, 'pannello: chiave mostrata una volta');
-$panelKey = $mm[1];
+apiCheck(!str_contains($msg, 'fvp_'), 'pannello: chiave fuori dal notice generico');
+$panelKey = (string)($_SESSION['seo_analytics_key_once']['key'] ?? '');
+apiCheck(preg_match('/^fvp_[A-Za-z0-9_-]{40,}$/D', $panelKey) === 1, 'pannello: chiave nello slot di sessione');
+// GET dopo redirect: chiave visibile nel riquadro, campo readonly, ID distinto.
+$html = tpsSeoTechnical($manager);
+apiCheck(str_contains($html, 'Chiave API da copiare ora') && str_contains($html, 'value="' . $panelKey . '"')
+    && str_contains($html, 'readonly') && str_contains($html, 'ID chiave (non è la chiave)'),
+    'pannello: chiave visibile nel riquadro dopo redirect');
+// Refresh accidentale entro TTL: la chiave è ancora visibile.
+$html = tpsSeoTechnical($manager);
+apiCheck(str_contains($html, 'value="' . $panelKey . '"'), 'pannello: chiave visibile dopo refresh');
+// Scadenza TTL: slot rimosso, chiave non più in pagina.
+$_SESSION['seo_analytics_key_once']['expires'] = time() - 1;
+$html = tpsSeoTechnical($manager);
+apiCheck(!str_contains($html, $panelKey) && !isset($_SESSION['seo_analytics_key_once']), 'pannello: chiave rimossa a TTL scaduto');
 $keys = TpsAnalyticsApi::loadKeys($private);
 apiCheck(count($keys) === 2 && hash_equals($keys[0]['sha256'], hash('sha256', $panelKey))
     && hash_equals($keys[1]['sha256'], hash('sha256', $key2)), 'pannello: rotazione con precedente valida');
@@ -198,11 +216,17 @@ apiCheck(str_contains($msg, 'revocate') && TpsAnalyticsApi::loadKeys($private) =
 $res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $panelKey, '203.0.113.21', $now);
 apiCheck($res['code'] === 503 && $res['body']['error']['code'] === 'not_configured', 'pannello: dopo revoca 503');
 
-// Generazione da zero dopo revoca (primo collegamento di Antonio).
+// Generazione da zero dopo revoca (primo collegamento di Antonio) e chiusura esplicita.
 $msg = tpsSeoTechAction($manager, 'seo_analytics_key_generate', []);
-apiCheck(preg_match('/Chiave: (fvp_[A-Za-z0-9_-]{40,})/', $msg, $mm) === 1
+$panelKey2 = (string)($_SESSION['seo_analytics_key_once']['key'] ?? '');
+apiCheck(preg_match('/^fvp_[A-Za-z0-9_-]{40,}$/D', $panelKey2) === 1
     && count(TpsAnalyticsApi::loadKeys($private)) === 1, 'pannello: prima generazione dopo revoca');
 $html = tpsSeoTechnical($manager);
-apiCheck(str_contains($html, '1 chiave/i attiva/e') && !str_contains($html, $mm[1]), 'pannello: stato dopo generazione senza chiave in pagina');
+apiCheck(str_contains($html, '1 chiave/i attiva/e') && str_contains($html, 'value="' . $panelKey2 . '"'),
+    'pannello: chiave visibile nel riquadro dopo generazione');
+$msg = tpsSeoTechAction($manager, 'seo_analytics_key_dismiss', []);
+$html = tpsSeoTechnical($manager);
+apiCheck(!isset($_SESSION['seo_analytics_key_once']) && !str_contains($html, $panelKey2),
+    'pannello: chiusura esplicita rimuove la chiave dalla pagina');
 
 echo "analytics-api: ok\n";
