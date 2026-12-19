@@ -245,27 +245,9 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
         # Keep editorial content already published from the TPS editor for
         # existing articles; the index and articles not live yet come from
         # the verified build so new posts are listed and reachable.
-        # Eccezione una tantum (revisione editoriale approvata da Antonio il
-        # 2026-12-19, PR #98): questi articoli vanno ripubblicati dalla build
-        # verificata, altrimenti correzioni e nuove copertine restano fuori.
-        # Rimuovere la lista dopo la pubblicazione riuscita.
-        refresh = {
-            "blog/fotovoltaico-aziendale-accumulo-si-o-no/index.html",
-            "blog/5-domande-prima-di-un-preventivo-fotovoltaico/index.html",
-            "blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/index.html",
-            "blog/fotovoltaico-50-kwp-capannone/index.html",
-            "blog/ambiente-e-decarbonizzazione/index.html",
-            "blog/analisi-economica/index.html",
-            "blog/carbon-footprint-esg/index.html",
-            "blog/aspetti-tecnici-e-realizzazione/index.html",
-            "blog/incentivi-e-investimenti/index.html",
-            "blog/come-funziona-il-fotovoltaico/index.html",
-            "blog/risparmio-e-autoconsumo/index.html",
-            "blog/scegliere-impianto/index.html",
-        }
         css = Path("src/styles/lead-capture.css").read_bytes()
         for name in blog:
-            if backup[name] is not None and name != "blog/index.html" and name not in refresh:
+            if backup[name] is not None and name != "blog/index.html":
                 changes[name] = add_editorial_navigation(backup[name], css, name)
             else:
                 changes[name] = add_editorial_navigation(changes[name], css, name)
