@@ -53,7 +53,11 @@ final class TpsImgFixer
     {
         $fixed = 0;
         $notes = [];
-        foreach ((array)($audit['issues'] ?? []) as $code => $list) {
+        // Prima gli attributi (alt/dimensioni/priorità/lazy), poi le varianti WebP che cambiano il src.
+        $order = ['img_alt', 'img_dims', 'lcp_lazy', 'lcp_priority', 'offscreen_eager', 'heavy', 'oversized', 'no_modern'];
+        $issues = (array)($audit['issues'] ?? []);
+        uksort($issues, fn($a, $b) => array_search($a, $order, true) <=> array_search($b, $order, true));
+        foreach ($issues as $code => $list) {
             if (!in_array($code, self::FIXABLE, true)) continue;
             foreach ((array)$list as $x) {
                 if ($fixed >= $cap) break 2;
