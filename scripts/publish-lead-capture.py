@@ -4,7 +4,9 @@ The workspaces overlay also installs the SMM Meta plugin, sync worker,
 minimal native-lead validation, the read-only Analytics/SEO API for Muse
 (key visible in the SEO Manager panel box, PR #99; deploy retry after FTPS failure)
 and the manual Blog editor in the operational panel, Post section
-(blog editorial revision and covers, PR #98).
+(blog editorial revision and covers, PR #98), the SEO Manager plugin
+(API key copy box, PR #99) and the Authorization passthrough .htaccess
+for the read-only Analytics API on cPanel PHP-FPM (PR #101).
 """
 import hashlib
 import io
