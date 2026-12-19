@@ -81,13 +81,17 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
     directories = ("backend/lead-capture", "richiedi-consulenza", "seguici", "blog",
                    *(name.rsplit("/", 1)[0] for name in blog if name != "blog/index.html"))
     if workspaces or funnels:
-        directories = ("tcrm", "smm")
+        directories = ("tcrm", "smm", "backend/content")
         blog, pages, assets, added_pages = [], [], [], []
         backend = [
             "backend/operational-workspaces.php", "backend/operational-workspace-view.php",
             "backend/operational-workspaces.css", "backend/rbac-core.php",
             "backend/operational-view.php", "backend/operational-auth.php",
             "backend/index.php", "tcrm/index.php", "smm/index.php",
+            # Editor manuale Blog nel pannello operativo (sezione Post):
+            # manifesto articoli dal repository + renderer Markdown del Core.
+            "backend/blog-editor.php", "backend/blog-editor-posts.json",
+            "backend/content/content-markdown.php",
         ]
         if workspaces:
             # Include la dashboard SMM Meta: plugin e worker di sincronizzazione.

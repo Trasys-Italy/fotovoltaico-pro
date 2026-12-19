@@ -99,6 +99,16 @@ function operationalDispatch(PDO $pdo,string $dir,array $admin):void{
    }
    header('Location: ./?section=seo&tab=parole',true,303);exit;
   }
+  if($method==='POST'&&is_string($act)&&str_starts_with($act,'blog_')){
+   // Editor manuale Blog (sezione Post): stessa sessione operativa verificata,
+   // CSRF e permessi posts.* controllati in backend/blog-editor.php.
+   if(!operationalSectionAllowed($a['role_id'],'posts')||!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf'])){http_response_code(403);exit('Operazione non autorizzata.');}
+   require_once __DIR__.'/blog-editor.php';
+   try{$_SESSION['blog_notice']=blogEditorHandlePost($pdo,$dir,$a,$act);}
+   catch(Throwable $e){error_log('Editor Blog '.$act.': '.get_class($e).' '.$e->getMessage());auditEvent($pdo,'blog_editor','failure');$_SESSION['blog_notice']='Operazione non riuscita: '.$e->getMessage();}
+   $slug=is_string($_POST['slug']??null)&&preg_match('/^[a-z0-9-]+$/D',$_POST['slug'])?'&post='.$_POST['slug']:'';
+   header('Location: ./?section=posts'.$slug,true,303);exit;
+  }
   if($method==='POST'){
    if(!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf'])||!in_array($act,['logout','operational_password','operational_mfa_begin','operational_mfa_finish','operational_mfa_cancel','operational_nickname','staff_create','staff_resend','staff_state','staff_revoke','staff_revoke_self','staff_edit','staff_delete','staff_cancel_invite'],true)){http_response_code(403);exit('Operazione non autorizzata.');}
    if(in_array($act,['staff_create','staff_resend','staff_state','staff_revoke','staff_edit','staff_delete','staff_cancel_invite'],true))staffManage($pdo,$dir,$a,$admin);
@@ -154,6 +164,12 @@ function operationalDispatch(PDO $pdo,string $dir,array $admin):void{
   $ownSessions=$section==='profile'?staffSessionList($pdo,$a):[];$staffHistory=[];$targetSessions=[];$revokeHistory=[];
   if($section==='users'&&$staffReady){$id=filter_var($_GET['manage']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($id){$target=operationalFind($pdo,$id);if($target&&ordinaryRole($target['role_id']))$targetSessions=staffSessionList($pdo,$target);$q=$pdo->prepare('SELECT h.*,p.username actor_name FROM twc_staff_history h JOIN twc_pending_accounts p ON p.id=h.actor_id WHERE h.target_id=? ORDER BY h.id DESC LIMIT 50');$q->execute([$id]);$staffHistory=$q->fetchAll(PDO::FETCH_ASSOC);$q=$pdo->prepare('SELECT h.changed_at,p.username actor_name FROM twc_staff_session_audit h JOIN twc_pending_accounts p ON p.id=h.actor_id WHERE h.target_id=? ORDER BY h.id DESC LIMIT 50');$q->execute([$id]);$revokeHistory=$q->fetchAll(PDO::FETCH_ASSOC);}}
   $panel=null;
+  if($section==='posts'&&!$editorReady){
+   // Editor Decap non attivo (marker assente): editor manuale Blog.
+   require_once __DIR__.'/blog-editor.php';
+   try{$panel=blogEditorPanel($pdo,$a);}
+   catch(Throwable $e){error_log('Editor Blog pannello: '.get_class($e).' '.$e->getMessage());$panel='<section class="panel"><h2>Editor Blog</h2><p role="alert">Editor temporaneamente non disponibile.</p></section>';}
+  }
   if(in_array($section,['seo','analytics'],true)){
    $runtime=fvpOperationalRuntime($pdo,$dir);
    $registered=$runtime?->opSections[$section]??null;
