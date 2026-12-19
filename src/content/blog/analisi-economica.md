@@ -27,3 +27,5 @@ Per confrontare un leasing con un acquisto diretto, usa gli stessi dati energeti
 [Calcola il risparmio](/configuratore/).
 
 Per vedere come cambiano produzione, autoconsumo e bolletta in due scenari, leggi [l’esempio di un impianto da 50 kWp su un capannone](/blog/fotovoltaico-50-kwp-capannone/).
+
+Se stai valutando anche la batteria, leggi [Fotovoltaico aziendale: accumulo sì o no?](/blog/fotovoltaico-aziendale-accumulo-si-o-no/).

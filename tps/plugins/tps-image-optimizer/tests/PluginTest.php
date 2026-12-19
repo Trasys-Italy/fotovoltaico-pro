@@ -59,7 +59,7 @@ iok(($r->plugins['tps-image-optimizer']['status'] ?? '') === 'disabled', 'scoper
 $r->activate('tps-image-optimizer');
 $r = $rt(); iok($r->boot() === [], 'caricato senza problemi');
 iok(isset($r->sections['p-tps-image-optimizer-foto']) && $r->sections['p-tps-image-optimizer-foto']['permission'] === 'images.configure', 'sezione tecnica');
-iok($r->actions['img_run']['reauth'] === false && isset($r->actions['img_settings']), 'azioni');
+iok($r->actions['img_run']['reauth'] === false && isset($r->actions['img_settings'], $r->actions['img_fix']), 'azioni, pulsante Correggi errore incluso');
 iok(isset($r->services['images.optimize'], $r->services['images.summary']), 'servizi');
 TpsImageVariants::configure($priv, $core);
 iok(TpsImageVariants::active() && TpsImageVariants::providers($priv, $core) === ['tps-image-optimizer'], 'capacità images.variants riconosciuta dal Core');
@@ -178,19 +178,35 @@ file_put_contents("$site/ricette/fileja/index.html", $pageHtml(
 @mkdir("$site/buona", 0755, true);
 file_put_contents("$site/buona/index.html", $pageHtml('<h1>Buona</h1><picture><source type="image/webp" srcset="/media/2026/12/fileja-a1b2c3-480.webp 480w, /media/2026/12/fileja-a1b2c3-800.webp 800w, /media/2026/12/fileja-a1b2c3-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 50vw"><img src="/media/2026/12/fileja-a1b2c3.jpg" width="2000" height="1333" alt="Fileja" loading="eager" fetchpriority="high"></picture>'));
 file_put_contents("$site/sitemap.xml", '<?xml version="1.0"?><urlset><url><loc>https://www.example.test/ricette/fileja/</loc></url><url><loc>https://www.example.test/buona/</loc></url></urlset>');
-$o->saveSettings(['host' => 'www.example.test']);
+$o->saveSettings(['host' => 'www.example.test', 'auto_fix' => 0]); // prima solo rilevamento
 $o->job('audit');
 $a = $o->readJson('audit.json');
 iok($a['pages'] === 2 && $a['images'] >= 7, 'pagine e foto controllate: ' . json_encode([$a['pages'], $a['images']]));
 foreach (['lcp_lazy', 'img_dims', 'heavy', 'oversized', 'broken_source', 'broken_img', 'img_alt', 'offscreen_eager', 'no_modern'] as $code) iok(($a['counts'][$code] ?? 0) > 0, "regola $code trovata: " . json_encode($a['counts']));
 $good = array_filter(array_merge(...array_values($a['issues'])), fn($x) => $x['page'] === '/buona/');
 iok(!$good, 'pagina fatta bene: nessuna segnalazione (' . json_encode(array_values($good)) . ')');
+// pulsante «Correggi errore» singolo (validato contro il controllo) + correzione automatica preabilitata
+$fix = $o->fixOne('img_alt', '/ricette/fileja/', '/foto/mare.jpg');
+iok($fix['ok'] && str_contains((string)file_get_contents("$site/ricette/fileja/index.html"), 'alt="Mare"'), 'Correggi errore: alt aggiunto ' . json_encode($fix));
+iok(!$o->fixOne('img_alt', '/ricette/fileja/', '/foto/mai-vista.jpg')['ok'], 'correzione rifiutata fuori dal controllo');
+iok(!$o->fixOne('broken_img', '/ricette/fileja/', '/foto/non-esiste.jpg')['ok'], 'foto mancante: spiegazione, nessuna invenzione');
+$o->saveSettings(['auto_fix' => 1]);
+iok(!empty($o->settings()['auto_fix']), 'auto-correzione preabilitata');
+$msg = $o->job('audit');
+$a2 = $o->readJson('audit.json');
+$html2 = (string)file_get_contents("$site/ricette/fileja/index.html");
+iok(str_contains($msg, 'correzioni automatiche'), 'auto-correzione applicata: ' . $msg);
+iok(!isset($a2['counts']['lcp_lazy'], $a2['counts']['img_dims'], $a2['counts']['img_alt'], $a2['counts']['offscreen_eager']), 'errori correggibili risolti: ' . json_encode($a2['counts']));
+iok(isset($a2['counts']['broken_img']), 'errori non correggibili restano segnalati');
+iok(str_contains($html2, 'fetchpriority="high"') && str_contains($html2, 'loading="lazy"'), 'priorità LCP e lazy applicati');
+iok(glob("$site/foto/pesante-opt-*.webp") && is_file($bigJpg), 'variante WebP creata, originale intatto');
+iok($o->readJson('fixes.json') !== [], 'registro correzioni scritto');
 iok(TpsImgAudit::shownWidth('(max-width: 760px) 100vw, 50vw', 412, 0) === 412 && TpsImgAudit::shownWidth('(max-width: 760px) 100vw, 50vw', 1350, 0) === 675 && TpsImgAudit::shownWidth('', 1350, 300) === 300, 'misura mostrata da sizes');
 
 // ---------------------------------------------------------------- pannello e azioni
 $_SESSION['csrf'] = 'tok';
 $html = $r->run('tps-image-optimizer', $r->sections['p-tps-image-optimizer-foto']['render']);
-foreach (['Stato del server', 'Foto e risparmio', 'Le 20 foto più pesanti', 'Regole Google nelle pagine', 'Impostazioni', 'Ottimizza adesso', 'fileja-a1b2c3.jpg', '?plugin_asset=tps-image-optimizer/images.css'] as $needle) iok(str_contains($html, $needle), "pannello: $needle");
+foreach (['Stato del server', 'Foto e risparmio', 'Le 20 foto più pesanti', 'Regole Google nelle pagine', 'Impostazioni', 'Ottimizza adesso', 'Correggi errore', 'Correzione automatica', 'fileja-a1b2c3.jpg', '?plugin_asset=tps-image-optimizer/images.css'] as $needle) iok(str_contains($html, $needle), "pannello: $needle");
 iok(!preg_match('/<script|<style|\sstyle=/i', $html), 'pannello senza script né stili in linea (CSP)');
 iok(str_starts_with($r->run('tps-image-optimizer', $r->actions['img_settings']['handler'], ['widths' => '20,9000']), 'Non salvate'), 'impostazioni non valide rifiutate');
 iok($r->run('tps-image-optimizer', $r->actions['img_settings']['handler'], ['widths' => '640, 480,1280', 'webp_q' => '70', 'avif' => '0']) === 'Impostazioni salvate.' && $o->settings()['widths'] === '480,640,1280', 'impostazioni salvate e ordinate');

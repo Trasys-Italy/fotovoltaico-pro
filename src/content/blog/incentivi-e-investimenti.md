@@ -25,3 +25,5 @@ Per orientarti sull’autoproduzione consulta il [Portale Autoconsumo del GSE](h
 Fonti ricontrollate il 19 dicembre 2026.
 
 [Calcola il risparmio](/configuratore/).
+
+Prima di valutare incentivi e formule, chiarisci il quadro con [Fotovoltaico aziendale: prima capisci, poi scegli](/blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/) e [le 5 domande prima di un preventivo](/blog/5-domande-prima-di-un-preventivo-fotovoltaico/).

@@ -172,7 +172,18 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             panels = (seo_root / "src/panels.php").read_bytes()
             if b"Copia la chiave" not in panels or b"Chiave API da copiare ora" not in panels:
                 raise RuntimeError("SEO Manager panel in package lacks the API key copy box")
-            plugin_assets = [*plugin_assets, *seo_assets]
+            # Include anche il plugin Foto: senza, il pannello tecnico non ha
+            # il pulsante «Correggi errore» né la correzione automatica Google.
+            img_root = root / "backend/plugins/tps-image-optimizer"
+            if not (img_root / ".twc-files.json").is_file():
+                raise RuntimeError("Image Optimizer plugin integrity manifest missing")
+            img_assets = [path.relative_to(root).as_posix() for path in sorted(img_root.rglob("*")) if path.is_file()]
+            img_panels = (img_root / "src/panels.php").read_bytes()
+            if b"Correggi errore" not in img_panels or b"Correzione automatica" not in img_panels:
+                raise RuntimeError("Image Optimizer panel in package lacks the fix button / auto-fix")
+            if not (img_root / "src/Fixer.php").is_file():
+                raise RuntimeError("Image Optimizer package lacks Fixer.php")
+            plugin_assets = [*plugin_assets, *seo_assets, *img_assets, "backend/image-variants.php"]
             directories = tuple(dict.fromkeys([*directories, "backend/tools",
                                                *[str(Path(name).parent) for name in plugin_assets]]))
             backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php",

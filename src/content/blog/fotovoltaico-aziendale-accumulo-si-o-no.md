@@ -24,3 +24,5 @@ Per il quadro completo leggi [risparmio e autoconsumo](/blog/risparmio-e-autocon
 <p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&campagna=blog-accumulo">Contattami</a></p>
 
 *Segui Fotovoltaico Pro anche su [Instagram](https://www.instagram.com/fotovoltaicopro.it/) e [Facebook](https://www.facebook.com/FotovoltaicoPRO.it/).*
+
+Il quadro completo prima della scelta: [Fotovoltaico aziendale: prima capisci, poi scegli](/blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/).

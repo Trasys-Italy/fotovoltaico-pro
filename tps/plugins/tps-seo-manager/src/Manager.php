@@ -14,7 +14,7 @@ final class TpsSeoManager
     /** Versione delle regole di conteggio del traffico: se cambia, i conteggi si ricalcolano dal log. */
     public const TRAFFIC_VERSION = 2;
 
-    public const DEFAULTS = ['host' => '', 'log_path' => '', 'timezone' => 'Europe/Rome', 'docroot' => '', 'property' => '', 'langs' => 'it,en,pl', 'inspect_per_day' => 40,
+    public const DEFAULTS = ['host' => '', 'log_path' => '', 'timezone' => 'Europe/Rome', 'docroot' => '', 'property' => '', 'langs' => 'it', 'inspect_per_day' => 40,
         'bing_site' => '', 'indexnow_key' => '', 'psi_pages' => 8];
 
     /** Fonti con chiave segreta (file cifrati nella cartella privata). */

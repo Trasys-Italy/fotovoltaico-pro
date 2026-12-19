@@ -1,5 +1,5 @@
 ---
-title: "Le 5 domande prima di un preventivo fotovoltaico"
+title: "5 domande prima di un preventivo fotovoltaico"
 description: "Consumi annui, profilo orario, superficie, obiettivo e tempistica: le cinque risposte da avere prima di chiedere un preventivo fotovoltaico aziendale."
 published: 2026-12-16
 author: Redazione Fotovoltaico Pro
