@@ -91,7 +91,9 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             "backend/index.php", "tcrm/index.php", "smm/index.php",
             # Editor manuale Blog nel pannello operativo (sezione Post):
             # manifesto articoli dal repository + renderer Markdown del Core.
-            "backend/blog-editor.php", "backend/blog-editor-posts.json",
+            "backend/blog-editor.php", "backend/blog-editor-posts.php",
+            # Sovrascrive la copia JSON della prima pubblicazione (contenuti pubblici, non piu usata).
+            "backend/blog-editor-posts.json",
             "backend/content/content-markdown.php",
         ]
         if workspaces:
