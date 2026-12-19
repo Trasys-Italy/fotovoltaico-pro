@@ -1,29 +1,16 @@
 ---
 import Base from '@edomea/tps-theme/layouts/Base.astro';
 import { postsFor } from '@edomea/tps-theme/lib/content';
+import blogTopics from '../../data/blog-topics.json';
 
 const posts = await postsFor('it');
 
-// Argomento per articolo: il frontmatter non ha categorie, la mappa sta qui in un punto solo.
-const topicBySlug: Record<string, string> = {
-  'fotovoltaico-aziendale-prima-capisci-poi-scegli': 'Orientamento',
-  '5-domande-prima-di-un-preventivo-fotovoltaico': 'Preventivo',
-  'fotovoltaico-aziendale-accumulo-si-o-no': 'Accumulo',
-  'fotovoltaico-50-kwp-capannone': 'Esempi e produzione',
-  'ambiente-e-decarbonizzazione': 'Ambiente',
-  'carbon-footprint-esg': 'Ambiente',
-  'analisi-economica': 'Economia',
-  'aspetti-tecnici-e-realizzazione': 'Tecnica e realizzazione',
-  'come-funziona-il-fotovoltaico': 'Guida base',
-  'incentivi-e-investimenti': 'Incentivi e investimenti',
-  'risparmio-e-autoconsumo': 'Risparmio e autoconsumo',
-  'scegliere-impianto': 'Dimensionamento',
-};
+// Argomento per articolo: il frontmatter non ha categorie, la mappa sta in
+// src/data/blog-topics.json (condivisa con l'editor manuale del pannello).
+const topicBySlug: Record<string, string> = blogTopics.topics;
 
 // Copertina di riserva per gli articoli senza foto nel testo.
-const coverFallback: Record<string, { src: string; alt: string }> = {
-  'fotovoltaico-50-kwp-capannone': { src: '/foto/dimensionamento.webp', alt: 'Copertura di capannone industriale con moduli fotovoltaici' },
-};
+const coverFallback: Record<string, { src: string; alt: string }> = blogTopics.coverFallback;
 
 const coverOf = (post: (typeof posts)[number]) => {
   const body = (post.entry as any).body ?? '';
