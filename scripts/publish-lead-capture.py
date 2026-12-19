@@ -2,7 +2,8 @@
 
 The workspaces overlay also installs the SMM Meta plugin, sync worker,
 minimal native-lead validation, the read-only Analytics/SEO API for Muse
-and the manual Blog editor in the operational panel (retry after FTPS timeout).
+and the manual Blog editor in the operational panel, Post section
+(retry after FTPS timeout).
 """
 import hashlib
 import io
