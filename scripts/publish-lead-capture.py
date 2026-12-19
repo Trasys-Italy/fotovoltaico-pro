@@ -354,16 +354,18 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("blog/", b"<title>Blog | Fotovoltaico Pro</title>"),
                 ("blog/", b'id="blog-filters"'), ("blog/", b'id="filter-year"'),
                 ("blog/", b'class="blog-cards"'), ("blog/", b'class="blog-card"'),
-                ("seguici/", b"campagna=seguici-social"),
-                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b"campagna=blog-prima-capisci"),
-                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b"campagna=blog-5-domande"),
-                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b"campagna=blog-accumulo"),
                 # Tasto «Contattami» vicino a «Compila il form» (2026-12-19).
-                ("blog/", b'campagna=blog-indice">Contattami</a>'),
-                ("seguici/", b'campagna=seguici-social">Contattami</a>'),
-                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'campagna=blog-prima-capisci">Contattami</a>'),
-                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'campagna=blog-5-domande">Contattami</a>'),
-                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'campagna=blog-accumulo">Contattami</a>'),
+                # Marker sul tasto, non sul parametro campagna: le pagine
+                # articolo live preservate hanno href reali diversi da quelli
+                # del repository (es. campagna=<slug> sull'accumulo,
+                # campagna=seguici su Seguici) e l'iniezione copia l'href
+                # esistente; pretendere i valori del repository faceva
+                # fallire il check HTTP e scattare il rollback di tutto.
+                ("blog/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("seguici/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'fvp-contattami" href="/richiedi-consulenza/'),
+                ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'fvp-contattami" href="/richiedi-consulenza/'),
             ]
             if form_only:
                 public_checks = [("richiedi-consulenza/", b'id="lead-form"')]
