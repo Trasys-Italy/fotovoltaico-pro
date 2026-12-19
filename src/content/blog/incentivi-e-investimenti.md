@@ -6,7 +6,7 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/investimenti.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/investimenti.webp" width="720" height="450" alt="Firma e lettura di documenti contrattuali per un investimento aziendale" decoding="async">
 
 Gli incentivi, le agevolazioni e le opzioni di finanziamento o leasing vanno verificati secondo requisiti, scadenze e normativa vigente.
 
@@ -22,6 +22,6 @@ Incentivi e benefici fiscali richiedono la verifica dei requisiti, delle scadenz
 
 Per orientarti sull’autoproduzione consulta il [Portale Autoconsumo del GSE](https://autoconsumo.psn.gse.it/). Per requisiti e procedure delle agevolazioni alle imprese consulta i [decreti attuativi del MIMIT](https://www.mimit.gov.it/it/normativa/decreti-interministeriali) e il bando applicabile. Prima di inserire una misura nel piano economico, verifica spese ammissibili, scadenze e condizioni di cumulo.
 
-Fonti consultate il 6 dicembre 2026.
+Fonti ricontrollate il 19 dicembre 2026.
 
 [Calcola il risparmio](/configuratore/).

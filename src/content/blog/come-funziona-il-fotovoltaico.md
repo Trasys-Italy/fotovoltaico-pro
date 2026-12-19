@@ -6,9 +6,9 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/moduli-fotovoltaici.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/blog-come-funziona.webp" width="720" height="450" alt="Tecnici verificano inverter e collegamenti di un impianto fotovoltaico" decoding="async">
 
-I pannelli solari trasformano la luce solare in corrente continua. L’inverter la converte in corrente alternata, utilizzabile dalle utenze aziendali.
+Dalla luce del sole alla corrente che alimenta macchine e uffici: in un impianto fotovoltaico ogni componente ha un compito preciso, dai moduli all’inverter.
 
 ## Dai Pannelli alle utenze
 

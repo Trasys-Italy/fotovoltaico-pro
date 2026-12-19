@@ -7,7 +7,7 @@ draft: false
 social: "Fotovoltaico aziendale: accumulo sì o no? Non è una dotazione obbligatoria, è una scelta da dimensionare sui tuoi consumi."
 ---
 
-<img src="/foto/analisi-consumi.webp" width="720" height="450" alt="Analisi dei consumi elettrici aziendali per valutare l’accumulo" decoding="async">
+<img src="/foto/blog-accumulo.webp" width="720" height="450" alt="Tecnico al lavoro su un sistema di accumulo a batteria collegato all’impianto fotovoltaico" decoding="async">
 
 «Ci vuole anche la batteria?» È una delle prime domande di ogni impresa che valuta il fotovoltaico. La risposta onesta: non è una dotazione obbligatoria, è una scelta da dimensionare sui consumi.
 
@@ -21,4 +21,4 @@ Per il quadro completo leggi [risparmio e autoconsumo](/blog/risparmio-e-autocon
 
 [Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-accumulo): un consulente ti ricontatterà per la consulenza gratuita.
 
-*Questo articolo è nato dal carosello «Accumulo sì o no?» dei canali social di Fotovoltaico Pro su [Instagram](https://www.instagram.com/fotovoltaicopro.it/) e [Facebook](https://www.facebook.com/FotovoltaicoPRO.it/).*
+*Segui Fotovoltaico Pro anche su [Instagram](https://www.instagram.com/fotovoltaicopro.it/) e [Facebook](https://www.facebook.com/FotovoltaicoPRO.it/).*

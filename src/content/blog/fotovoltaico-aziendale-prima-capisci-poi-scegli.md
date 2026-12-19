@@ -7,7 +7,7 @@ draft: false
 social: "Fotovoltaico aziendale: prima capisci, poi scegli. Costi, benefici, incentivi e accumulo spiegati per le imprese, senza partire da un preventivo."
 ---
 
-<img src="/foto/moduli-fotovoltaici.webp" width="720" height="450" alt="Moduli fotovoltaici su copertura aziendale" decoding="async">
+<img src="/foto/analisi-consumi.webp" width="720" height="450" alt="Consulenza in azienda: analisi di consumi e documenti prima di scegliere l’impianto fotovoltaico" decoding="async">
 
 Molte aziende arrivano al fotovoltaico partendo da un preventivo. È il percorso inverso: un prezzo senza contesto non dice se l'impianto conviene, quanto deve essere grande, né se serve l'accumulo.
 

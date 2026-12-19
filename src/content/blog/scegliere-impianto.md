@@ -6,7 +6,7 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/dimensionamento.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/dimensionamento.webp" width="720" height="450" alt="Vista dall’alto di una copertura industriale con moduli fotovoltaici, per valutare superficie e dimensionamento" decoding="async">
 
 Potenza, orientamento, ombreggiamenti, superfici disponibili e consumi reali: ogni progetto parte da questi dati. Valutiamo anche accumulo e monitoraggio.
 
