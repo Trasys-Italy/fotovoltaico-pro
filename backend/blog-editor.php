@@ -123,9 +123,31 @@ function blogEditorDateIt(string $ymd): string
     return $d ? ((int)$d->format('j')) . ' ' . $months[(int)$d->format('n')] . ' ' . $d->format('Y') : $ymd;
 }
 
+/**
+ * Tasto «Contattami» vicino a «Compila il form» (Antonio 2026-12-19):
+ * se nel corpo reso manca, lo aggiunge dopo il paragrafo del link con la
+ * stessa destinazione tracciata. Idempotente.
+ */
+function blogEditorAddContattami(string $html): string
+{
+    if (str_contains($html, 'fvp-contattami')) return $html;
+    return (string)preg_replace_callback(
+        '~<p\b[^>]*>(?:(?!</p>).)*?<a\b[^>]*href="(/richiedi-consulenza/[^"]*)"[^>]*>\s*[Cc]ompila il form\s*</a>(?:(?!</p>).)*?</p>~sD',
+        static fn(array $m): string => $m[0] . "\n" . '<p><a class="fvp-lead-cta fvp-contattami" href="'
+            . htmlspecialchars(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8') . '">Contattami</a></p>',
+        $html
+    );
+}
+
 /** Markdown articolo -> HTML. La foto locale con alt descrittivo è ammessa come nel repository. */
 function blogEditorRenderBody(string $md): string
 {
+    // Tasto «Contattami» già nel Markdown del repository: preservalo come la foto.
+    $md = preg_replace_callback(
+        '~^<p><a class="fvp-lead-cta fvp-contattami" href="(/richiedi-consulenza/\?[^"<>]*)">Contattami</a></p>$~mD',
+        static fn(array $m): string => 'TPSBTN-' . base64_encode($m[1]),
+        $md
+    );
     $md = preg_replace_callback(
         '~^<img src="(/foto/[a-z0-9-]+\.webp)" width="([1-9][0-9]{0,3})" height="([1-9][0-9]{0,3})" alt="([^"<>]*)" decoding="async">$~mD',
         static fn(array $m): string => '<img src="' . $m[1] . '" width="' . $m[2] . '" height="' . $m[3] . '" alt="" decoding="async">' . "\n\n" . 'TPSALT-' . base64_encode($m[4]),
@@ -137,7 +159,13 @@ function blogEditorRenderBody(string $md): string
         static fn(array $m): string => '<img src="' . $m[1] . '" width="' . $m[2] . '" height="' . $m[3] . '" alt="' . htmlspecialchars((string)base64_decode($m[4]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" decoding="async">',
         $html
     );
-    return (string)$html;
+    $html = preg_replace_callback(
+        '~<p>TPSBTN-([A-Za-z0-9+/=]+)</p>~D',
+        static fn(array $m): string => '<p><a class="fvp-lead-cta fvp-contattami" href="'
+            . htmlspecialchars((string)base64_decode($m[1]), ENT_QUOTES, 'UTF-8') . '">Contattami</a></p>',
+        (string)$html
+    );
+    return blogEditorAddContattami((string)$html);
 }
 
 function blogEditorReplaceOnce(string $html, string $pattern, string $replacement, string $what): string

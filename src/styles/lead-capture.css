@@ -16,5 +16,7 @@
 .up-nav a[href="/richiedi-consulenza/?origine=topbar"]:hover,
 .fvp-lead-cta:hover { color:#18271e; background:#f0b721; }
 .fvp-lead-cta:focus-visible { outline:3px solid #31563d; outline-offset:3px; }
+/* Tasto «Contattami» accanto al link «Compila il form» (richiesta Antonio 2026-12-19). */
+.fvp-contattami { margin:0.25rem 0 0.75rem; }
 button.fvp-lead-cta { cursor:pointer; }
 button.fvp-lead-cta:disabled { cursor:wait; opacity:.65; }
