@@ -39,7 +39,6 @@ final class TpsSeoManager
         $f = $this->dataDir . '/settings.json';
         $s = is_file($f) ? json_decode((string)file_get_contents($f), true) : [];
         $s = array_replace(self::DEFAULTS, is_array($s) ? $s : []);
-        if ($s['langs'] === 'it,en,pl') $s['langs'] = 'it'; // vecchio default generico: sito monolingua, hreflang en/pl erano un falso positivo
         if ($s['host'] === '') $s['host'] = self::detectHost();
         if ($s['docroot'] === '') $s['docroot'] = dirname($this->pluginDir, 3); // backend/plugins/<id> → cartella del sito
         if ($s['property'] === '' && $s['host'] !== '') $s['property'] = 'sc-domain:' . preg_replace('/^www\./', '', $s['host']);

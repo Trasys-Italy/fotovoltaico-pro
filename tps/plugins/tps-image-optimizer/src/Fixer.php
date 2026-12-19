@@ -37,7 +37,7 @@ final class TpsImgFixer
         $file = $audit->local($page, true);
         if ($file === null) return ['ok' => false, 'msg' => 'File della pagina non trovato sul server.'];
         $html = (string)file_get_contents($file);
-        $tag = self::findImgTag($html, $img);
+        $tag = self::findImgTag($html, $img, $code);
         if ($tag === null) return ['ok' => false, 'msg' => 'Foto non trovata nella pagina (forse già corretta o pagina ripubblicata): riesegui il controllo.'];
 
         [$newTag, $msg] = $this->correct($code, $tag, $html, $img);
@@ -144,14 +144,27 @@ final class TpsImgFixer
     }
 
     /** Primo tag <img> con quel src, come stringa originale (per sostituirlo senza riformattare la pagina). */
-    public static function findImgTag(string $html, string $src): ?string
+    /** Con foto ripetute nella pagina sceglie il tag che mostra davvero l'errore, non il primo con quel src. */
+    public static function findImgTag(string $html, string $src, string $code = ''): ?string
     {
         if (!preg_match_all('/<img\b[^>]*>/i', $html, $m)) return null;
+        $first = null;
         foreach ($m[0] as $tag) {
-            if (preg_match('/\bsrc\s*=\s*"([^"]*)"/i', $tag, $s) && html_entity_decode($s[1], ENT_QUOTES, 'UTF-8') === $src) return $tag;
-            if (preg_match("/\\bsrc\\s*=\\s*'([^']*)'/i", $tag, $s) && html_entity_decode($s[1], ENT_QUOTES, 'UTF-8') === $src) return $tag;
+            $match = (preg_match('/\bsrc\s*=\s*"([^"]*)"/i', $tag, $s) && html_entity_decode($s[1], ENT_QUOTES, 'UTF-8') === $src)
+                || (preg_match("/\\bsrc\\s*=\\s*'([^']*)'/i", $tag, $s) && html_entity_decode($s[1], ENT_QUOTES, 'UTF-8') === $src);
+            if (!$match) continue;
+            $first ??= $tag;
+            $shows = match ($code) {
+                'img_alt' => !preg_match('/\balt\s*=\s*"[^"]+"/i', $tag),
+                'img_dims' => !preg_match('/\bwidth\s*=/i', $tag) || !preg_match('/\bheight\s*=/i', $tag),
+                'lcp_lazy' => (bool)preg_match('/\bloading\s*=\s*"lazy"/i', $tag),
+                'lcp_priority' => !preg_match('/\bfetchpriority\s*=\s*"high"/i', $tag),
+                'offscreen_eager' => !preg_match('/\bloading\s*=\s*"lazy"/i', $tag),
+                default => true,
+            };
+            if ($shows) return $tag;
         }
-        return null;
+        return $first;
     }
 
     public static function setAttr(string $tag, string $name, string $value): string
