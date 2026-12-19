@@ -15,12 +15,10 @@ Fotovoltaico Pro nasce per rimettere le cose in ordine. Prima una delucidazione 
 
 Il punto non è installare a tutti i costi: è capire se, per i consumi e la superficie della propria azienda, l'investimento ha senso — e con quale formula.
 
-Per iniziare, leggi [le 5 domande da farsi prima di un preventivo](/blog/5-domande-prima-di-un-preventivo-fotovoltaico/) e la guida su [come scegliere l'impianto](/blog/scegliere-impianto/).
+Per iniziare, leggi [le 5 domande da farsi prima di un preventivo](/blog/5-domande-prima-di-un-preventivo-fotovoltaico/), la guida su [come scegliere l'impianto](/blog/scegliere-impianto/) e [accumulo sì o no?](/blog/fotovoltaico-aziendale-accumulo-si-o-no/).
 
 ## Vuoi capirlo per la tua azienda?
 
 [Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-prima-capisci): un consulente ti ricontatterà per la consulenza gratuita.
-
-<p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&campagna=blog-prima-capisci">Contattami</a></p>
 
 *Questo articolo è nato dal post di presentazione pubblicato su [Instagram](https://www.instagram.com/p/Dg4d4uwD4-T/) e [Facebook](https://facebook.com/61597328375241/posts/pfbid025KYKLYXh4Yks9YjE2aBXm7UeWAKUEsT4eSeTFDM4yoMPeGcKu1n6kgyCE9Mfpigbl/).*

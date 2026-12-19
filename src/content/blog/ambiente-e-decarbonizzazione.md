@@ -19,3 +19,5 @@ Il sole è una risorsa rinnovabile; i pannelli solari, l'inverter, il montaggio 
 Registrare produzione, autoconsumo e prelievi permette di documentare il contributo energetico dell'impianto. La quantificazione delle emissioni richiede fattori e metodi coerenti con il perimetro di valutazione.
 
 [Calcola il risparmio](/configuratore/).
+
+Per orientarti tra costi e benefici, parti da [Fotovoltaico aziendale: prima capisci, poi scegli](/blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/).

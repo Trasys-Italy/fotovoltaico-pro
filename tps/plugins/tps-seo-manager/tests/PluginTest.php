@@ -202,6 +202,8 @@ file_put_contents($log, $L('203.0.113.60', 'GET /dispensa/', 200, '-', $iphone),
 sok(str_contains($m->job('log'), '1 visite della squadra') && $rep->trafficTotals($today, $today)['views'] === 8, 'squadra riconosciuta anche nelle letture successive (stesso indirizzo, altro dispositivo)');
 
 // ---------------------------------------------------------------- salute del sito
+sok($m->settings()['langs'] === 'it', 'sito monolingua: nessun hreflang en/pl atteso di default');
+$m->saveSettings(['langs' => 'it,en,pl']); // sito di prova multilingua: il controllo deve scattare
 $msg = $m->job('health');
 $h = $m->readJson('health.json');
 sok($h['pages'] === 4, 'pagine dalla sitemap: ' . $msg);

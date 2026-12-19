@@ -1,5 +1,5 @@
 ---
-title: "Risparmio e autoconsumo nel fotovoltaico aziendale"
+title: "Risparmio e autoconsumo in azienda"
 description: "Scopri come stimare il risparmio del fotovoltaico aziendale usando le fasce della bolletta, gli orari di attività e il dimensionamento."
 published: 2026-12-04
 author: Redazione Fotovoltaico Pro
@@ -27,3 +27,5 @@ Se una batteria consente di usare altri 8.000 kWh l’anno dopo le perdite di ac
 [Calcola il risparmio](/configuratore/).
 
 Per vedere come cambiano produzione, autoconsumo e bolletta in due scenari, leggi [l’esempio di un impianto da 50 kWp su un capannone](/blog/fotovoltaico-50-kwp-capannone/).
+
+L'autoconsumo decide anche se conviene la batteria: [Fotovoltaico aziendale: accumulo sì o no?](/blog/fotovoltaico-aziendale-accumulo-si-o-no/).

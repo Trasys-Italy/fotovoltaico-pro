@@ -32,7 +32,7 @@ final class TpsSeoHealth
     ];
 
     /** @param list<string> $langs lingue attese per gli hreflang */
-    public function __construct(private readonly string $docroot, private readonly string $base, private readonly array $langs = ['it', 'en', 'pl']) {}
+    public function __construct(private readonly string $docroot, private readonly string $base, private readonly array $langs = ['it']) {}
 
     /** Indirizzi della sitemap (anche indice di sitemap). @return list<string> */
     public function sitemapUrls(): array

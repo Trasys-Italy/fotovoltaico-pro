@@ -19,3 +19,5 @@ I pannelli solari trasformano la luce in corrente continua. L'inverter la conver
 L'energia utilizzata mentre viene prodotta riduce i prelievi dalla rete. L'eccedenza può essere immessa in rete o accumulata. La potenza nominale si esprime in kWp, l'energia prodotta in kWh. La resa varia con località, stagione, orientamento e ombre.
 
 [Calcola il risparmio](/configuratore/).
+
+Prima di chiedere un preventivo, leggi [Fotovoltaico aziendale: prima capisci, poi scegli](/blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/) e [le 5 domande da farsi prima di un preventivo](/blog/5-domande-prima-di-un-preventivo-fotovoltaico/).

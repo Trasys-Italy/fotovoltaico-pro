@@ -1,5 +1,5 @@
 ---
-title: "Come dimensionare un impianto fotovoltaico aziendale"
+title: "Dimensionare l'impianto fotovoltaico"
 description: "Come stimare la potenza fotovoltaica per un capannone partendo da superficie utile, resa locale, consumi aziendali e accumulo."
 published: 2026-12-04
 author: Redazione Fotovoltaico Pro
@@ -27,3 +27,5 @@ Confronta anche una potenza inferiore usando gli orari di lavoro e i consumi eff
 [Calcola il risparmio](/configuratore/).
 
 Per vedere come cambiano produzione, autoconsumo e bolletta in due scenari, leggi [l’esempio di un impianto da 50 kWp su un capannone](/blog/fotovoltaico-50-kwp-capannone/).
+
+Prima del dimensionamento, le [5 domande da farsi prima di un preventivo fotovoltaico](/blog/5-domande-prima-di-un-preventivo-fotovoltaico/).
