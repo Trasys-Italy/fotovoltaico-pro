@@ -6,7 +6,7 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/ambiente.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/blog-carbon-footprint.webp" width="720" height="450" alt="Report aziendale con grafici per documentare consumi, produzione ed emissioni" decoding="async">
 
 Misurare le emissioni e documentare l’origine dell’energia aiuta il percorso di sostenibilità. Un impianto non conferisce automaticamente una certificazione carbon free.
 
@@ -16,6 +16,6 @@ La carbon footprint descrive le emissioni associate a un perimetro definito. Reg
 
 ## ESG e dichiarazioni ambientali
 
-L'ambiente è una componente del quadro ESG, insieme agli aspetti sociali e di governance. Un impianto non conferisce automaticamente una certificazione carbon free. Le dichiarazioni ambientali richiedono evidenze e metodologie coerenti.
+L'ambiente è una componente del quadro ESG, insieme agli aspetti sociali e di governance. Le dichiarazioni ambientali richiedono evidenze e metodologie coerenti, applicate con continuità nel tempo.
 
 [Calcola il risparmio](/configuratore/).

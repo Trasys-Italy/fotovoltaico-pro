@@ -6,6 +6,8 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
+<img src="/foto/impianto-industriale.webp" width="720" height="450" alt="Vista aerea di coperture industriali con moduli fotovoltaici" decoding="async">
+
 A Bergamo, un impianto da **50 kWp** sul capannone dell’esempio produce circa **63.278 kWh all’anno**, secondo PVGIS. I kWp indicano la potenza nominale dei moduli. I kWh misurano l’energia prodotta in un periodo.
 
 ## Ipotesi del capannone

@@ -6,7 +6,7 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/analisi-economica-v2.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/blog-analisi-economica.webp" width="720" height="450" alt="Riunione aziendale con grafici e laptop per valutare investimento, risparmio e tempo di rientro" decoding="async">
 
 Produzione attesa, autoconsumo, costi, ritorno dell’investimento e scenari di prezzo: strumenti per confrontare alternative senza promesse di risparmio garantito.
 
