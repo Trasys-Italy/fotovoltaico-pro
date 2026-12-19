@@ -107,7 +107,16 @@ def add_whatsapp_link(page, name):
 
     Vicino al tasto «Contattami» quando c'e'; altrimenti nella lista social
     del footer. Idempotente: se wa.me e' gia' in pagina non duplica.
+    Eccezione richiedi-consulenza (Antonio 2026-12-19 23:14): il numero va
+    anche nel corpo pagina vicino al form, quindi con una sola occorrenza
+    (quella nel corpo, dal sorgente) si aggiunge comunque quella nel footer.
     """
+    if name == "richiedi-consulenza/index.html":
+        if page.count(WHATSAPP_HREF) >= 2:
+            return page
+        page, count = re.subn(rb'(<ul\b[^>]*class="[^"]*up-social[^"]*"[^>]*>)',
+                              lambda m: m.group(1) + b"<li>" + WHATSAPP_LINK + b"</li>", page, count=1)
+        return page
     if WHATSAPP_HREF in page:
         return page
     page, count = CONTATTAMI_P.subn(lambda m: m.group(0) + b"\n<p>" + WHATSAPP_LINK + b"</p>", page, count=1)
@@ -427,6 +436,9 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 ("blog/fotovoltaico-aziendale-prima-capisci-poi-scegli/", b'href="https://wa.me/393204715599"'),
                 ("blog/5-domande-prima-di-un-preventivo-fotovoltaico/", b'href="https://wa.me/393204715599"'),
                 ("blog/fotovoltaico-aziendale-accumulo-si-o-no/", b'href="https://wa.me/393204715599"'),
+                # WhatsApp anche nel corpo di richiedi-consulenza, vicino al
+                # form, non solo nel footer (Antonio 2026-12-19 23:14).
+                ("richiedi-consulenza/", b'fvp-whatsapp-consulenza" href="https://wa.me/393204715599"'),
             ]
             if form_only:
                 public_checks = [("richiedi-consulenza/", b'id="lead-form"')]
