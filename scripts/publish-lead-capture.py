@@ -2,7 +2,8 @@
 
 The workspaces overlay also installs the SMM Meta plugin, sync worker,
 minimal native-lead validation, the read-only Analytics/SEO API for Muse
-and the manual Blog editor in the operational panel (retry after FTPS timeout).
+and the manual Blog editor in the operational panel, Post section
+(retry after FTPS timeout).
 """
 import hashlib
 import io
@@ -95,7 +96,9 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             "backend/index.php", "tcrm/index.php", "smm/index.php",
             # Editor manuale Blog nel pannello operativo (sezione Post):
             # manifesto articoli dal repository + renderer Markdown del Core.
-            "backend/blog-editor.php", "backend/blog-editor-posts.json",
+            "backend/blog-editor.php", "backend/blog-editor-posts.php",
+            # Sovrascrive la copia JSON della prima pubblicazione (contenuti pubblici, non piu usata).
+            "backend/blog-editor-posts.json",
             "backend/content/content-markdown.php",
         ]
         if workspaces:
