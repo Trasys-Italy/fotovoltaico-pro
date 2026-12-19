@@ -7,7 +7,7 @@ declare(strict_types=1);
  * marker privato mai attivato e la pubblicazione pagine del Core (fase 2) non è
  * verificata in produzione. Questo editor è il percorso sicuro e verificabile:
  *
- * - base articoli: backend/blog-editor-posts.json, generato dai Markdown del
+ * - base articoli: backend/blog-editor-posts.php, generato dai Markdown del
  *   repository (scripts/blog-editor-manifest.mjs);
  * - modifiche: override nel database (twc_blog_overrides) con storico completo
  *   di ogni salvataggio (twc_blog_override_history: audit e backup);
@@ -316,7 +316,7 @@ function blogEditorHandlePost(PDO $pdo, string $privateDir, array $account, stri
 function blogEditorPanel(PDO $pdo, array $account): string
 {
     $posts = blogEditorManifest();
-    if (!$posts) return '<section class="panel"><h2>Editor Blog</h2><p>Manifesto articoli non disponibile: rigenerare backend/blog-editor-posts.json dal repository.</p></section>';
+    if (!$posts) return '<section class="panel"><h2>Editor Blog</h2><p>Manifesto articoli non disponibile: rigenerare backend/blog-editor-posts.php dal repository.</p></section>';
     $overrides = blogEditorOverrides($pdo);
     $notice = (string)($_SESSION['blog_notice'] ?? '');
     unset($_SESSION['blog_notice']);

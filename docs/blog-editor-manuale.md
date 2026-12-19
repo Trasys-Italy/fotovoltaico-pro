@@ -17,7 +17,7 @@ pubblicazione e ripristino con `posts.publish` (Amministratore Operativo).
 
 ## Come funziona
 
-- Base articoli: `backend/blog-editor-posts.json`, generato dai Markdown di
+- Base articoli: `backend/blog-editor-posts.php`, generato dai Markdown di
   `src/content/blog` con `node scripts/blog-editor-manifest.mjs` (rigenerare
   quando cambiano gli articoli nel repository; argomenti e copertine di riserva
   in `src/data/blog-topics.json`, condivisi con l'indice Blog).
