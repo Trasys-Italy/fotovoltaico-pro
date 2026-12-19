@@ -1,0 +1,153 @@
+<?php
+declare(strict_types=1);
+/** Test API di lettura Analytics/SEO: auth, metodi, parametri, busta, rotte sui dati aggregati (SQLite). */
+require __DIR__ . '/../backend/analytics-api-core.php';
+require __DIR__ . '/../tps/plugins/tps-seo-manager/src/Db.php';
+require __DIR__ . '/../tps/plugins/tps-seo-manager/src/SiteHealth.php';
+require __DIR__ . '/../tps/plugins/tps-seo-manager/src/Report.php';
+
+function apiCheck(bool $valid, string $test): void
+{
+    if (!$valid) throw new RuntimeException($test);
+}
+
+$base = sys_get_temp_dir() . '/fvp-analytics-api-test-' . bin2hex(random_bytes(4));
+$private = $base . '/private';
+$pluginData = $base . '/plugin-data/tps-seo-manager';
+mkdir($pluginData, 0700, true);
+file_put_contents($pluginData . '/settings.json', json_encode(['property' => 'sc-domain:fotovoltaicopro.it']));
+file_put_contents($pluginData . '/health.json', json_encode([
+    'checked_at' => '2026-12-18 03:00:00', 'pages' => 20, 'urls' => ['https://fotovoltaicopro.it/'],
+    'issues' => ['desc_missing' => [['url' => 'https://fotovoltaicopro.it/blog/', 'detail' => '']]],
+    'counts' => ['desc_missing' => 1],
+]));
+
+$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$table = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
+TpsSeoDb::migrate1($pdo, $table);
+TpsSeoDb::ensure2($pdo, $table);
+$db = new TpsSeoDb($pdo, $table);
+$db->put('daily', ['day' => '2026-12-17'], ['views' => 100, 'visitors' => 80]);
+$db->put('daily', ['day' => '2026-12-18'], ['views' => 120, 'visitors' => 90]);
+$db->put('sources', ['day' => '2026-12-18', 'channel' => 'Ricerca', 'source' => 'google'], ['views' => 60]);
+$db->put('pages', ['day' => '2026-12-18', 'path' => '/blog/'], ['views' => 40, 'entries' => 25, 'search' => 20]);
+$db->put('bots', ['day' => '2026-12-18', 'bot' => 'Google'], ['hits' => 30, 'pages' => 25, 's3xx' => 1, 's4xx' => 0, 's5xx' => 0]);
+$db->put('gsc_days', ['day' => '2026-12-16'], ['clicks' => 10, 'impressions' => 200, 'position' => 8.5]);
+$db->put('gsc_days', ['day' => '2026-12-17'], ['clicks' => 12, 'impressions' => 220, 'position' => 8.0]);
+$pdo->exec("INSERT INTO twc_p_tps_seo_manager_gsc_rows (day,query,page,clicks,impressions,position) VALUES
+    ('2026-12-17','fotovoltaico aziendale','https://fotovoltaicopro.it/blog/',5,100,7.5),
+    ('2026-12-17','impianto fotovoltaico costi','https://fotovoltaicopro.it/blog/',2,80,12.0)");
+$db->put('gsc_dims', ['day' => '2026-12-17', 'dim' => 'device', 'val' => 'MOBILE'], ['clicks' => 7, 'impressions' => 150, 'position' => 8.0]);
+$db->put('gsc_index', ['uh' => sha1('https://fotovoltaicopro.it/')], [
+    'url' => 'https://fotovoltaicopro.it/', 'verdict' => 'PASS', 'coverage' => 'Inviata e indicizzata',
+    'last_crawl' => '2026-12-15', 'google_canonical' => 'https://fotovoltaicopro.it/', 'checked_at' => '2026-12-17 04:00:00',
+]);
+$db->put('bing_days', ['day' => '2026-12-17'], ['clicks' => 3, 'impressions' => 40]);
+$pdo->exec("INSERT INTO twc_p_tps_seo_manager_psi (url,run_at,perf,seo,a11y,bp,lcp,cls,tbt,fcp,device)
+    VALUES ('https://fotovoltaicopro.it/','2026-12-15 03:00:00',88,95,90,92,2.1,0.01,120,1.4,'mobile')");
+$db->logRun('gsc', true, 'ok', '2026-12-18 03:10:00');
+
+$now = (new DateTimeImmutable('2026-12-19 10:30:00', new DateTimeZone('Europe/Rome')))->getTimestamp();
+$api = new TpsAnalyticsApi($pdo, $private, $pluginData);
+
+// Senza chiave configurata: 503 not_configured, nessun dato.
+$res = $api->handle('GET', ['route' => 'status'], null, '203.0.113.1', $now);
+apiCheck($res['code'] === 503 && $res['body']['error']['code'] === 'not_configured', '503 senza chiave configurata');
+
+// Metodo non GET: 405 anche senza autenticazione.
+$res = $api->handle('POST', ['route' => 'status'], null, '203.0.113.1', $now);
+apiCheck($res['code'] === 405 && $res['body']['error']['code'] === 'method_not_allowed', '405 metodo non GET');
+
+// Chiave generata e salvata come hash, permessi 0600.
+$key = TpsAnalyticsApi::generateKey();
+TpsAnalyticsApi::saveKeys($private, [['id' => 'test0001', 'sha256' => hash('sha256', $key), 'created_at' => '2026-12-19T10:30:00+01:00']]);
+apiCheck((fileperms(TpsAnalyticsApi::keyFile($private)) & 0777) === 0600, 'file chiave 0600');
+apiCheck(!str_contains((string)file_get_contents(TpsAnalyticsApi::keyFile($private)), $key), 'chiave in chiaro non salvata');
+$auth = 'Bearer ' . $key;
+
+// Chiave assente o errata: 401 generico.
+$res = $api->handle('GET', ['route' => 'status'], null, '203.0.113.2', $now);
+apiCheck($res['code'] === 401 && $res['body']['error']['code'] === 'unauthorized', '401 senza chiave');
+$res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . str_repeat('x', 40), '203.0.113.2', $now);
+apiCheck($res['code'] === 401, '401 chiave errata');
+
+// Rotazione: seconda chiave valida, entrambe accettate.
+$key2 = TpsAnalyticsApi::generateKey();
+TpsAnalyticsApi::saveKeys($private, [
+    ['id' => 'test0002', 'sha256' => hash('sha256', $key2), 'created_at' => '2026-12-19T10:31:00+01:00'],
+    ['id' => 'test0001', 'sha256' => hash('sha256', $key), 'created_at' => '2026-12-19T10:30:00+01:00'],
+]);
+$auth = 'Bearer ' . $key2;
+$res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $key, '203.0.113.3', $now);
+apiCheck($res['code'] === 200, 'chiave precedente valida dopo rotazione');
+
+// Status: fonti, freschezza, GA4 non configurato.
+$res = $api->handle('GET', ['route' => 'status'], $auth, '203.0.113.3', $now);
+apiCheck($res['code'] === 200 && $res['body']['data_status'] === 'complete', 'status ok');
+$sources = $res['body']['rows']['sources'];
+apiCheck($sources['search_console']['configured'] === true && $sources['search_console']['last_data_date'] === '2026-12-17', 'status GSC');
+apiCheck($sources['google_analytics_4']['configured'] === false, 'status GA4 non configurato');
+apiCheck($res['body']['rows']['last_runs'][0]['job'] === 'gsc', 'status ultimo run');
+
+// Traffico con confronto periodo precedente.
+$res = $api->handle('GET', ['route' => 'traffic', 'from' => '2026-12-17', 'to' => '2026-12-18', 'compare' => 'previous'], $auth, '203.0.113.3', $now);
+apiCheck($res['code'] === 200 && $res['body']['totals']['views'] === 220 && $res['body']['totals']['search'] === 60, 'traffic totali');
+apiCheck($res['body']['compare_period']['to'] === '2026-12-16' && $res['body']['rows']['top_pages'][0]['path'] === '/blog/', 'traffic confronto e pagine');
+
+// Search Console: riepilogo, query, pagine, query di pagina.
+$res = $api->handle('GET', ['route' => 'gsc-summary', 'from' => '2026-12-16', 'to' => '2026-12-18'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['totals']['clicks'] === 22 && $res['body']['data_status'] === 'partial', 'gsc-summary totali e freschezza');
+apiCheck($res['body']['property'] === 'sc-domain:fotovoltaicopro.it', 'gsc-summary proprietà');
+$res = $api->handle('GET', ['route' => 'gsc-queries', 'from' => '2026-12-17', 'to' => '2026-12-17', 'limit' => '1'], $auth, '203.0.113.3', $now);
+apiCheck(count($res['body']['rows']) === 1 && $res['body']['rows'][0]['key'] === 'fotovoltaico aziendale', 'gsc-queries limit');
+$res = $api->handle('GET', ['route' => 'gsc-page-queries', 'page' => 'https://fotovoltaicopro.it/blog/', 'from' => '2026-12-17', 'to' => '2026-12-17'], $auth, '203.0.113.3', $now);
+apiCheck(count($res['body']['rows']) === 2, 'gsc-page-queries');
+$res = $api->handle('GET', ['route' => 'gsc-page-queries', 'from' => '2026-12-17', 'to' => '2026-12-17'], $auth, '203.0.113.3', $now);
+apiCheck($res['code'] === 400, 'gsc-page-queries senza page 400');
+
+// Indicizzazione, salute, crawler, Bing, PageSpeed, opportunità, GA4.
+$res = $api->handle('GET', ['route' => 'indexing', 'url' => 'https://fotovoltaicopro.it/'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['rows'][0]['verdict'] === 'PASS', 'indexing');
+$res = $api->handle('GET', ['route' => 'indexing', 'url' => 'https://example.com/'], $auth, '203.0.113.3', $now);
+apiCheck($res['code'] === 400, 'indexing url fuori dominio 400');
+$res = $api->handle('GET', ['route' => 'health'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['totals']['pages'] === 20 && isset($res['body']['totals']['score']['score']), 'health');
+$res = $api->handle('GET', ['route' => 'crawlers', 'from' => '2026-12-18', 'to' => '2026-12-18'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['rows']['bots'][0]['bot'] === 'Google' && $res['body']['rows']['bots'][0]['hits'] === 30, 'crawlers');
+$res = $api->handle('GET', ['route' => 'bing', 'from' => '2026-12-17', 'to' => '2026-12-17'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['totals']['clicks'] === 3, 'bing');
+$res = $api->handle('GET', ['route' => 'pagespeed'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['rows'][0]['perf'] === 88, 'pagespeed');
+$res = $api->handle('GET', ['route' => 'opportunities', 'from' => '2026-12-17', 'to' => '2026-12-17'], $auth, '203.0.113.3', $now);
+apiCheck($res['code'] === 200 && array_key_exists('striking_distance', $res['body']['rows']), 'opportunities');
+$res = $api->handle('GET', ['route' => 'ga4-summary'], $auth, '203.0.113.3', $now);
+apiCheck($res['code'] === 200 && $res['body']['data_status'] === 'not_configured', 'ga4 not_configured');
+
+// Periodo vuoto: empty, nessun numero inventato.
+$res = $api->handle('GET', ['route' => 'traffic', 'from' => '2025-01-01', 'to' => '2025-01-31'], $auth, '203.0.113.3', $now);
+apiCheck($res['body']['data_status'] === 'empty' && $res['body']['totals']['views'] === 0, 'periodo vuoto');
+
+// Parametri invalidi: 400 con codice stabile.
+foreach ([
+    ['route' => 'traffic', 'from' => '17/12/2026'],
+    ['route' => 'traffic', 'from' => '2026-12-18', 'to' => '2026-12-17'],
+    ['route' => 'traffic', 'from' => '2025-01-01', 'to' => '2026-12-31'],
+    ['route' => 'traffic', 'limit' => '0'],
+    ['route' => 'traffic', 'limit' => '1001'],
+    ['route' => 'traffic', 'offset' => '-1'],
+    ['route' => 'inesistente'],
+    ['route' => 'pagespeed', 'device' => 'tablet'],
+] as $q) {
+    $res = $api->handle('GET', $q, $auth, '203.0.113.4', $now);
+    apiCheck($res['code'] === 400 && $res['body']['error']['code'] === 'bad_request', '400 parametri ' . json_encode($q));
+}
+
+// Lockout: dopo 10 respinte lo stesso indirizzo resta fuori anche con chiave valida.
+for ($i = 0; $i < 10; $i++) $api->handle('GET', ['route' => 'status'], 'Bearer ' . str_repeat('y', 40), '203.0.113.9', $now);
+$res = $api->handle('GET', ['route' => 'status'], $auth, '203.0.113.9', $now);
+apiCheck($res['code'] === 429 && $res['body']['error']['code'] === 'rate_limited', 'lockout dopo 10 respinte');
+
+// Sola lettura: i dati non sono cambiati.
+apiCheck((int)$pdo->query('SELECT SUM(views) FROM twc_p_tps_seo_manager_daily')->fetchColumn() === 220, 'nessuna scrittura sui dati');
+
+echo "analytics-api: ok\n";

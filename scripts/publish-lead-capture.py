@@ -93,7 +93,11 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             directories = tuple(dict.fromkeys([*directories, "backend/tools",
                                                *[str(Path(name).parent) for name in plugin_assets]]))
             backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php",
-                             "backend/lead-capture/core.php"],
+                             "backend/lead-capture/core.php",
+                             # API di lettura Analytics/SEO per Muse (sola lettura,
+                             # chiave privata fuori dal webroot: docs/analytics-readonly-api.md).
+                             "backend/analytics-api.php", "backend/analytics-api-core.php",
+                             "backend/tools/analytics-api-key.php"],
                              key=lambda name: name.endswith("/twc-plugin.json"))
     if funnels:
         directories = ()
