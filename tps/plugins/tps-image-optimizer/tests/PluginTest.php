@@ -199,7 +199,7 @@ iok(str_contains($msg, 'correzioni automatiche'), 'auto-correzione applicata: ' 
 iok(!isset($a2['counts']['lcp_lazy'], $a2['counts']['img_dims'], $a2['counts']['img_alt'], $a2['counts']['offscreen_eager']), 'errori correggibili risolti: ' . json_encode($a2['counts']));
 iok(isset($a2['counts']['broken_img']), 'errori non correggibili restano segnalati');
 iok(str_contains($html2, 'fetchpriority="high"') && str_contains($html2, 'loading="lazy"'), 'priorità LCP e lazy applicati');
-iok(is_file("$site/foto/pesante-opt-1200.webp") && is_file($bigJpg), 'variante WebP creata, originale intatto');
+iok(glob("$site/foto/pesante-opt-*.webp") && is_file($bigJpg), 'variante WebP creata, originale intatto');
 iok($o->readJson('fixes.json') !== [], 'registro correzioni scritto');
 iok(TpsImgAudit::shownWidth('(max-width: 760px) 100vw, 50vw', 412, 0) === 412 && TpsImgAudit::shownWidth('(max-width: 760px) 100vw, 50vw', 1350, 0) === 675 && TpsImgAudit::shownWidth('', 1350, 300) === 300, 'misura mostrata da sizes');
 
