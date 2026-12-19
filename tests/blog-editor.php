@@ -31,6 +31,16 @@ check(str_contains($html, '<strong>importante</strong>') && str_contains($html, 
 $imgHtml = blogEditorRenderBody("<img src=\"/foto/analisi-consumi.webp\" width=\"720\" height=\"450\" alt=\"Analisi dei consumi\" decoding=\"async\">\n\nTesto.");
 check(str_contains($imgHtml, 'alt="Analisi dei consumi"'), 'foto locale con alt descrittivo preservata');
 
+// Tasto «Contattami» vicino a «Compila il form»: preservato dal Markdown,
+// aggiunto se manca (override vecchi), mai duplicato.
+$btn = '<p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&amp;campagna=blog-accumulo">Contattami</a></p>';
+$withBtn = blogEditorRenderBody("[Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-accumulo): ricontatto gratuito.\n\n"
+    . '<p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&campagna=blog-accumulo">Contattami</a></p>');
+check(substr_count($withBtn, 'fvp-contattami') === 1 && str_contains($withBtn, $btn), 'tasto Contattami preservato senza duplicati');
+$addedBtn = blogEditorRenderBody('[Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-accumulo): ricontatto gratuito.');
+check(substr_count($addedBtn, 'fvp-contattami') === 1 && str_contains($addedBtn, $btn), 'tasto Contattami aggiunto se manca');
+check(blogEditorAddContattami($addedBtn) === $addedBtn, 'tasto Contattami idempotente');
+
 $article = '<!DOCTYPE html><html lang="it"><head><title>Vecchio | Fotovoltaico Pro</title>'
     . '<meta name="description" content="Vecchia."><link rel="canonical" href="https://fotovoltaicopro.it/blog/' . $slug . '/">'
     . '<meta property="og:title" content="Vecchio | Fotovoltaico Pro"><meta property="og:description" content="Vecchia.">'

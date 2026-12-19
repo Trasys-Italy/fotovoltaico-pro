@@ -21,4 +21,6 @@ Per il quadro completo leggi [risparmio e autoconsumo](/blog/risparmio-e-autocon
 
 [Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-accumulo): un consulente ti ricontatterà per la consulenza gratuita.
 
+<p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&campagna=blog-accumulo">Contattami</a></p>
+
 *Segui Fotovoltaico Pro anche su [Instagram](https://www.instagram.com/fotovoltaicopro.it/) e [Facebook](https://www.facebook.com/FotovoltaicoPRO.it/).*

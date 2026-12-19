@@ -21,4 +21,6 @@ Per iniziare, leggi [le 5 domande da farsi prima di un preventivo](/blog/5-doman
 
 [Compila il form](/richiedi-consulenza/?origine=blog&campagna=blog-prima-capisci): un consulente ti ricontatterà per la consulenza gratuita.
 
+<p><a class="fvp-lead-cta fvp-contattami" href="/richiedi-consulenza/?origine=blog&campagna=blog-prima-capisci">Contattami</a></p>
+
 *Questo articolo è nato dal post di presentazione pubblicato su [Instagram](https://www.instagram.com/p/Dg4d4uwD4-T/) e [Facebook](https://facebook.com/61597328375241/posts/pfbid025KYKLYXh4Yks9YjE2aBXm7UeWAKUEsT4eSeTFDM4yoMPeGcKu1n6kgyCE9Mfpigbl/).*
