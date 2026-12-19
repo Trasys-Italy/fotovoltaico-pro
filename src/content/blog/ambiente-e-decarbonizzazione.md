@@ -6,9 +6,9 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/ambiente.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/ambiente.webp" width="720" height="450" alt="Moduli fotovoltaici a terra accanto a un’area verde" decoding="async">
 
-Il sole è una risorsa gratuita; impianti e manutenzione hanno un costo. Il fotovoltaico può ridurre le emissioni associate all’elettricità, considerando anche il ciclo di vita.
+Un impianto fotovoltaico può ridurre le emissioni associate all’elettricità acquistata dalla rete, ma il bilancio ambientale va valutato sull’intero ciclo di vita, non solo sulla produzione.
 
 ## Energia e ciclo di vita
 

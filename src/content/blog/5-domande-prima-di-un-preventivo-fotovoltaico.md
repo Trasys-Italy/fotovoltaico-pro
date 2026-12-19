@@ -7,14 +7,14 @@ draft: false
 social: "Prima di chiedere un preventivo fotovoltaico, rispondi a 5 domande: consumi, profilo orario, superficie, obiettivo e tempistica."
 ---
 
-<img src="/foto/dimensionamento.webp" width="720" height="450" alt="Valutazione della superficie utile per un impianto fotovoltaico aziendale" decoding="async">
+<img src="/foto/blog-preventivo.webp" width="720" height="450" alt="Documenti aziendali su una cartellina, da raccogliere prima di chiedere un preventivo fotovoltaico" decoding="async">
 
 Un preventivo fotovoltaico senza contesto è solo un numero. Prima di parlare con qualsiasi commerciale, un'azienda dovrebbe avere cinque risposte:
 
 1. **Quanto consuma in un anno?** È il dato di partenza di ogni dimensionamento serio.
 2. **Quando consuma?** Di giorno, la sera, nel weekend: il profilo orario decide quanta energia prodotta viene autoconsumata subito.
 3. **Quanta superficie utile ha?** Tetto, terreno o pensiline — e se l'immobile è di proprietà o in affitto, perché cambia le formule possibili.
-4. **Qual è l'obiettivo?** Tagliare la bolletta, azzerare l'investimento con PPA o noleggio, oppure accumulare per i consumi serali.
+4. **Qual è l'obiettivo?** Tagliare la bolletta, evitare l'investimento iniziale con PPA o noleggio, oppure accumulare per i consumi serali.
 5. **Entro quando vuole decidere?** La tempistica influenza incentivi, disponibilità e confronto tra offerte.
 
 Con queste risposte, ogni valutazione è seria e le proposte diventano confrontabili. Senza, si confrontano solo prezzi incomparabili.

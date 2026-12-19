@@ -6,17 +6,17 @@ author: Redazione Fotovoltaico Pro
 draft: false
 ---
 
-<img src="/foto/analisi-consumi.webp" width="720" height="450" alt="" decoding="async">
+<img src="/foto/blog-risparmio.webp" width="720" height="450" alt="Attività in magazzino durante il giorno: i consumi diurni determinano autoconsumo e risparmio" decoding="async">
 
 Consumare l’energia nel momento in cui viene prodotta può ridurre gli acquisti dalla rete. Il risultato dipende dai profili orari, dalla tariffa e dal dimensionamento.
 
 ## Il ruolo degli orari
 
-Due imprese con uguali consumi annuali possono avere autoconsumi differenti. La coincidenza tra produzione e carichi determina quanta energia può essere utilizzata sul posto. Le fasce F1, F2 e F3 sono un punto di partenza; i dati orari consentono una valutazione più approfondita.
+Due imprese con uguali consumi annuali possono avere autoconsumi differenti. La coincidenza tra produzione e carichi determina quanta energia può essere utilizzata sul posto. Le fasce F1, F2 e F3 della bolletta — definite da [ARERA](https://www.arera.it/bolletta/glossario-dei-termini/dettaglio/fasce-orarie) in base a giorni e orari — sono un punto di partenza; i dati orari consentono una valutazione più approfondita.
 
 ## Valutare il beneficio
 
-Il costo medio della bolletta non coincide necessariamente con le componenti evitabili. Separare risparmio in bolletta, ricavi da immissione e benefici CER rende il confronto più trasparente.
+Il costo medio della bolletta non coincide necessariamente con le componenti evitabili. Separare risparmio in bolletta, ricavi da immissione ed eventuali benefici da comunità energetica rinnovabile (CER) rende il confronto più trasparente.
 
 ## Esempio con e senza batteria
 

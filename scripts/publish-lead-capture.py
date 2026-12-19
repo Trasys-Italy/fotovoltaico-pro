@@ -80,7 +80,11 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
     backend = [f"backend/lead-capture/{name}.php" for name in ("core", "bootstrap", "delivery", "worker", "submit")]
     files = sorted((root / "_astro").glob("*"))
     assets = [path.relative_to(root).as_posix() for path in files if path.is_file()]
-    directories = ("backend/lead-capture", "richiedi-consulenza", "seguici", "blog",
+    # Foto del sito (copertine blog incluse): senza questo passaggio le nuove
+    # immagini in dist/foto non raggiungono la produzione.
+    assets += [path.relative_to(root).as_posix()
+               for path in sorted((root / "foto").glob("*.webp")) if path.is_file()]
+    directories = ("backend/lead-capture", "richiedi-consulenza", "seguici", "blog", "foto",
                    *(name.rsplit("/", 1)[0] for name in blog if name != "blog/index.html"))
     if workspaces or funnels:
         directories = ("tcrm", "smm", "backend/content")
