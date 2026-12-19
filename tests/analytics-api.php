@@ -13,7 +13,7 @@ function apiCheck(bool $valid, string $test): void
 
 $base = sys_get_temp_dir() . '/fvp-analytics-api-test-' . bin2hex(random_bytes(4));
 $private = $base . '/private';
-$pluginData = $base . '/plugin-data/tps-seo-manager';
+$pluginData = $private . '/plugin-data/tps-seo-manager';
 mkdir($pluginData, 0700, true);
 file_put_contents($pluginData . '/settings.json', json_encode(['property' => 'sc-domain:fotovoltaicopro.it']));
 file_put_contents($pluginData . '/health.json', json_encode([
@@ -149,5 +149,60 @@ apiCheck($res['code'] === 429 && $res['body']['error']['code'] === 'rate_limited
 
 // Sola lettura: i dati non sono cambiati.
 apiCheck((int)$pdo->query('SELECT SUM(views) FROM twc_p_tps_seo_manager_daily')->fetchColumn() === 220, 'nessuna scrittura sui dati');
+
+// ------------------------------------------------------------ pannello tecnico: gestione chiave senza terminale
+foreach (['AccessLog', 'SearchConsole', 'Providers', 'Manager', 'Ui'] as $f) {
+    require __DIR__ . '/../tps/plugins/tps-seo-manager/src/' . $f . '.php';
+}
+require __DIR__ . '/../tps/plugins/tps-seo-manager/src/panels.php';
+$_SESSION['csrf'] = 'csrf-test';
+$manager = new TpsSeoManager($db, $pluginData, $base . '/backend/plugins/tps-seo-manager',
+    static fn(): array => throw new RuntimeException('rete non attesa nei test'));
+
+// La cartella privata del pannello coincide con quella letta dall'endpoint.
+apiCheck(tpsSeoAnalyticsPrivateDir($manager) === $private, 'pannello: cartella privata ambiente');
+apiCheck(count(tpsSeoAnalyticsKeys($manager) ?? []) === 2, 'pannello: stato chiavi esistenti');
+
+// UI tecnica: riquadro API con stato e pulsanti, hash mai in pagina.
+$html = tpsSeoTechnical($manager);
+apiCheck(str_contains($html, 'API di lettura per Muse') && str_contains($html, 'Ruota la chiave API')
+    && str_contains($html, 'Revoca le chiavi API') && str_contains($html, 'test0002'), 'pannello: riquadro chiave API');
+apiCheck(!str_contains($html, hash('sha256', $key2)), 'pannello: hash non mostrato');
+apiCheck(str_contains($html, 'name="csrf" value="csrf-test"') && str_contains($html, 'name="current_password"')
+    && str_contains($html, 'name="otp"'), 'pannello: CSRF e riautenticazione nei form chiave');
+
+// Generazione dal pannello: chiave mostrata una volta, hash 0600, rotazione mantiene la precedente.
+$msg = tpsSeoTechAction($manager, 'seo_analytics_key_generate', []);
+apiCheck(preg_match('/Chiave: (fvp_[A-Za-z0-9_-]{40,})/', $msg, $mm) === 1, 'pannello: chiave mostrata una volta');
+$panelKey = $mm[1];
+$keys = TpsAnalyticsApi::loadKeys($private);
+apiCheck(count($keys) === 2 && hash_equals($keys[0]['sha256'], hash('sha256', $panelKey))
+    && hash_equals($keys[1]['sha256'], hash('sha256', $key2)), 'pannello: rotazione con precedente valida');
+apiCheck((fileperms(TpsAnalyticsApi::keyFile($private)) & 0777) === 0600, 'pannello: file chiave 0600');
+apiCheck(!str_contains((string)file_get_contents(TpsAnalyticsApi::keyFile($private)), $panelKey), 'pannello: chiave in chiaro non salvata');
+// La chiave non finisce in last-actions.json né in altri file del plugin.
+apiCheck(!is_file($pluginData . '/last-actions.json')
+    || !str_contains((string)file_get_contents($pluginData . '/last-actions.json'), $panelKey), 'pannello: chiave fuori da last-actions');
+$res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $panelKey, '203.0.113.20', $now);
+apiCheck($res['code'] === 200, 'pannello: chiave generata autentica endpoint');
+$res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $key2, '203.0.113.20', $now);
+apiCheck($res['code'] === 200, 'pannello: precedente ancora valida');
+$res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $key, '203.0.113.20', $now);
+apiCheck($res['code'] === 401, 'pannello: chiave più vecchia fuori rotazione');
+
+// Revoca: senza conferma non succede nulla; con conferma endpoint torna 503.
+$msg = tpsSeoTechAction($manager, 'seo_analytics_key_revoke', []);
+apiCheck(str_contains($msg, 'non confermata') && TpsAnalyticsApi::loadKeys($private) !== [], 'pannello: revoca senza conferma');
+$msg = tpsSeoTechAction($manager, 'seo_analytics_key_revoke', ['confirm' => 'yes']);
+apiCheck(str_contains($msg, 'revocate') && TpsAnalyticsApi::loadKeys($private) === [], 'pannello: revoca chiavi');
+$res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $panelKey, '203.0.113.21', $now);
+apiCheck($res['code'] === 503 && $res['body']['error']['code'] === 'not_configured', 'pannello: dopo revoca 503');
+
+// Generazione da zero dopo revoca (primo collegamento di Antonio).
+$msg = tpsSeoTechAction($manager, 'seo_analytics_key_generate', []);
+apiCheck(preg_match('/Chiave: (fvp_[A-Za-z0-9_-]{40,})/', $msg, $mm) === 1
+    && count(TpsAnalyticsApi::loadKeys($private)) === 1, 'pannello: prima generazione dopo revoca');
+$html = tpsSeoTechnical($manager);
+apiCheck(str_contains($html, '1 chiave/i attiva/e') && !str_contains($html, $mm[1]), 'pannello: stato dopo generazione senza chiave in pagina');
 
 echo "analytics-api: ok\n";
