@@ -96,15 +96,22 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
             if not (plugin_root / ".twc-files.json").is_file():
                 raise RuntimeError("SMM plugin integrity manifest missing")
             plugin_assets = [path.relative_to(root).as_posix() for path in sorted(plugin_root.rglob("*")) if path.is_file()]
+            # Include il plugin SEO Manager completo (pannello tecnico con la
+            # gestione della chiave API Analytics): manifest di integrita'
+            # coerente con i file installati, dati privati fuori da qui.
+            seo_root = root / "backend/plugins/tps-seo-manager"
+            if not (seo_root / ".twc-files.json").is_file():
+                raise RuntimeError("SEO plugin integrity manifest missing")
+            seo_assets = [path.relative_to(root).as_posix() for path in sorted(seo_root.rglob("*")) if path.is_file()]
             directories = tuple(dict.fromkeys([*directories, "backend/tools",
-                                               *[str(Path(name).parent) for name in plugin_assets]]))
-            backend = sorted([*backend, *plugin_assets, "backend/tools/smm-meta-sync.php",
+                                               *[str(Path(name).parent) for name in [*plugin_assets, *seo_assets]]]))
+            backend = sorted([*backend, *plugin_assets, *seo_assets, "backend/tools/smm-meta-sync.php",
                              "backend/lead-capture/core.php",
                              # API di lettura Analytics/SEO per Muse (sola lettura,
                              # chiave privata fuori dal webroot: docs/analytics-readonly-api.md).
                              "backend/analytics-api.php", "backend/analytics-api-core.php",
                              "backend/tools/analytics-api-key.php"],
-                             key=lambda name: name.endswith("/twc-plugin.json"))
+                             key=lambda name: name.endswith(("/twc-plugin.json", "/.twc-files.json")))
     if funnels:
         directories = ()
         backend = [

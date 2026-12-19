@@ -28,7 +28,8 @@ return static function (TwcPluginApi $tps): void {
 
     // ------------------------------------------------------------ pannello tecnico
     $tps->section('seo-manager', 'SEO Manager', 'seo.configure', static fn(): string => tpsSeoTechnical($manager()));
-    foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true] as $action => $reauth) {
+    foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true,
+        'seo_analytics_key_generate' => true, 'seo_analytics_key_revoke' => true] as $action => $reauth) {
         $tps->action($action, 'seo.configure', static fn(array $post): string => tpsSeoTechAction($manager(), $action, $post), reauth: $reauth);
     }
 

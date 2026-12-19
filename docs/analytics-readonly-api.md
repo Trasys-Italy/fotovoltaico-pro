@@ -15,18 +15,26 @@ sulle tabelle dati.
 
 Chiave Bearer singola. Lato server si conserva solo l'hash SHA-256 in
 `analytics-api.json` nella cartella privata dell'ambiente (0600, fuori dal
-webroot, stesso pattern di `meta-smm.json`). La chiave si genera sul server:
+webroot, stesso pattern di `meta-smm.json`).
+
+**Percorso principale, senza terminale:** pannello tecnico FVP (backend,
+amministratore tecnico) → sezione **SEO Manager** → riquadro
+**API di lettura per Muse** → **Genera la chiave API** (password attuale +
+codice Authenticator). La chiave viene mostrata **una sola volta**: va copiata
+subito nel flusso sicuro di Muse, mai in chat, email o repository. Dallo
+stesso riquadro si ruota la chiave e si revocano tutte le chiavi (con
+conferma e riautenticazione); lo stato mostra numero di chiavi, id e data di
+creazione, mai gli hash. Se una chiave esiste già, generarne una nuova la
+ruota e la precedente resta valida come seconda chiave finché non viene
+revocata o sostituita da un'altra rotazione.
+
+Alternativa da terminale, se disponibile:
 
 ```bash
 php backend/tools/analytics-api-key.php generate --env=production
 php backend/tools/analytics-api-key.php status   --env=production
 php backend/tools/analytics-api-key.php revoke   --env=production
 ```
-
-`generate` stampa la chiave **una sola volta**: va inserita subito nel flusso
-sicuro di Muse, mai in chat, email o repository. Se una chiave esiste già,
-`generate` la ruota e la precedente resta valida come seconda chiave finché
-non viene revocata o sostituita da un'altra rotazione.
 
 Senza chiave configurata l'endpoint risponde `503 not_configured`; con chiave
 errata `401 unauthorized` generico. Dopo 10 richieste respinte in 10 minuti
@@ -80,6 +88,9 @@ I file `backend/analytics-api.php`, `backend/analytics-api-core.php` e
 (tutti i file `backend/` versionati) e nell'overlay workspaces di
 `scripts/publish-lead-capture.py`, pubblicato dal workflow
 `fvp-production-package` con il messaggio di commit censito
-`Publish Fotovoltaico Pro CRM and SMM workspaces`.
+`Publish Fotovoltaico Pro CRM and SMM workspaces`. Lo stesso overlay installa
+il plugin `tps-seo-manager` completo dal pacchetto (manifest di integrità
+coerente), così il riquadro chiave del pannello tecnico arriva in produzione
+insieme all'endpoint.
 
 Test: `php tests/analytics-api.php` (SQLite, nessun dato reale).
