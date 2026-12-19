@@ -29,7 +29,13 @@ def live(path):
 
 def add_editorial_navigation(page, css, name):
     link = b'<li><a href="/richiedi-consulenza/?origine=topbar">Richiedi una consulenza</a></li>'
-    if link in page:
+    href = b'/richiedi-consulenza/?origine=topbar'
+    if href in page:
+        # La CTA è già nella nav del tema (tps.config): non iniettarne una
+        # seconda. Rimuovi eventuali duplicati iniettati in pubblicazioni
+        # precedenti, tenendo la CTA originale del tema.
+        if page.count(href) > 1 and link in page:
+            page = page.replace(link, b"", 1)
         return page
     page, count = re.subn(
         rb'(<nav\b[^>]*id="menu-principale"[^>]*>\s*<ul\b[^>]*>.*?)(</ul>)',
