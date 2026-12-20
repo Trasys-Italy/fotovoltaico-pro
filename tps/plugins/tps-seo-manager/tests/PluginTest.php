@@ -227,9 +227,10 @@ sok(str_contains($m->job('log'), '1 visite della squadra') && $rep->trafficTotal
 $msg = $m->job('health');
 $h = $m->readJson('health.json');
 sok($h['pages'] === 4, 'pagine dalla sitemap: ' . $msg);
-foreach (['missing', 'title_short', 'desc_missing', 'h1_many', 'canonical_other', 'noindex', 'hreflang_missing', 'jsonld_invalid', 'img_alt', 'thin', 'broken_link', 'orphan'] as $code) sok(isset($h['issues'][$code]), "controllo $code");
+foreach (['missing', 'title_short', 'desc_missing', 'h1_many', 'canonical_other', 'noindex', 'jsonld_invalid', 'img_alt', 'thin', 'broken_link', 'orphan'] as $code) sok(isset($h['issues'][$code]), "controllo $code");
 sok(count($h['issues']['broken_link']) === 1 && str_contains($h['issues']['broken_link'][0]['detail'], '/non-esiste/') && !str_contains($h['issues']['broken_link'][0]['detail'], 'vecchia'), 'link rotto trovato, redirect 301 riconosciuto');
 sok(!in_array('https://www.example.test/ricette/fileja/', array_column($h['issues']['orphan'], 'url'), true), 'pagina collegata non orfana');
+sok(!isset($h['issues']['hreflang_missing']), 'sito monolingua: nessun hreflang atteso');
 sok(!isset($h['issues']['title_long']) && count($h['issues']['img_alt']) === 1, 'nessun falso positivo su titoli e immagini con alt');
 
 // ---------------------------------------------------------------- Search Console

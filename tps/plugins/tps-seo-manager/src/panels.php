@@ -337,8 +337,8 @@ function tpsSeoOtherSources(TpsSeoManager $m, TpsSeoReport $r, array $p): string
             $hits = (int)array_sum(array_map(fn($b) => ($cat[$b['bot']] ?? '') === 'ai' ? (int)$b['hits'] : 0, $r->bots($p['from'], $p['to'])));
             return TpsSeoUi::tile('Arrivi dalle AI', TpsSeoUi::n($views), '', [], TpsSeoUi::n($hits) . ' letture dei crawler AI (ChatGPT, Claude, Perplexity…)', false, false, 'magenta', 'spark');
         })();
-    $h .= isset($bl['summary']['referring_domains']) ? TpsSeoUi::tile('Siti che linkano uPakk', TpsSeoUi::n((int)$bl['summary']['referring_domains']), '', [], TpsSeoUi::n((int)($bl['summary']['backlinks'] ?? 0)) . ' link · rapporto del ' . substr((string)($bl['generated_at'] ?? ''), 0, 10), false, false, 'orange', 'link')
-        : '<section class="panel seo-tile tile-orange"><header>' . TpsSeoUi::icon('link', 'orange') . '<h2>Siti che linkano uPakk</h2></header><p class="seo-muted">Primo rapporto mensile in arrivo.</p></section>';
+    $h .= isset($bl['summary']['referring_domains']) ? TpsSeoUi::tile('Siti che linkano fotovoltaicopro.it', TpsSeoUi::n((int)$bl['summary']['referring_domains']), '', [], TpsSeoUi::n((int)($bl['summary']['backlinks'] ?? 0)) . ' link · rapporto del ' . substr((string)($bl['generated_at'] ?? ''), 0, 10), false, false, 'orange', 'link')
+        : '<section class="panel seo-tile tile-orange"><header>' . TpsSeoUi::icon('link', 'orange') . '<h2>Siti che linkano fotovoltaicopro.it</h2></header><p class="seo-muted">Primo rapporto mensile in arrivo.</p></section>';
     return $h . '</div>';
 }
 
@@ -432,7 +432,7 @@ function tpsSeoTabAi(TpsSeoManager $m, TpsSeoReport $r, array $p, string $base, 
         . TpsSeoUi::rankList(array_map(fn($b) => ['label' => $b['bot'], 'value' => (float)$b['hits'], 'max' => (float)$maxB, 'tone' => $tones[$b['bot']] ?? 'blue', 'icon' => 'bot', 'text' => '<strong>' . TpsSeoUi::n((int)$b['hits']) . '</strong> <span class="seo-muted">richieste · ' . TpsSeoUi::n((int)$b['pages']) . ' pagine</span>'], $aiBots))
         . '</section><section class="panel seo-wide"><h2>Visite arrivate dalle AI</h2>'
         . TpsSeoUi::rankList(array_map(fn($x) => ['label' => $x['source'], 'value' => (float)$x['views'], 'max' => (float)max(1, ...array_map(fn($y) => (int)$y['views'], $refs)), 'tone' => 'aqua', 'icon' => 'spark', 'text' => '<strong>' . TpsSeoUi::n((int)$x['views']) . '</strong> <span class="seo-muted">ingressi</span>'], $refs))
-        . '<p class="seo-note">ChatGPT, Perplexity, Gemini, Copilot, Claude: persone che hanno cliccato un link a uPakk dentro una risposta.</p></section></div>';
+        . '<p class="seo-note">ChatGPT, Perplexity, Gemini, Copilot, Claude: persone che hanno cliccato un link a fotovoltaicopro.it dentro una risposta.</p></section></div>';
     // rapporto OpenSEO visibilità AI
     if ($ai) {
         $prompts = (array)($ai['prompts'] ?? []);
@@ -440,11 +440,11 @@ function tpsSeoTabAi(TpsSeoManager $m, TpsSeoReport $r, array $p, string $base, 
         foreach ($prompts as $pr) foreach ((array)($pr['engines'] ?? []) as $e => $v) $engines[$e] = true;
         $engines = array_keys($engines);
         $cell = fn($v) => !is_array($v) ? '<span class="seo-muted">—</span>' : (!empty($v['cited']) ? TpsSeoUi::status('good', 'citato') : (!empty($v['mentioned']) ? TpsSeoUi::status('warning', 'nominato') : '<span class="seo-muted">no</span>'));
-        $h .= '<section class="panel"><h2>Le AI citano uPakk? (rapporto del ' . TpsSeoUi::e(substr((string)($ai['generated_at'] ?? ''), 0, 10)) . ')</h2><p class="seo-note">Domande che un utente farebbe a un assistente AI; "citato" = link a upakk.com nella risposta, "nominato" = marchio senza link. Fonte: OpenSEO, una volta al mese.</p>'
+        $h .= '<section class="panel"><h2>Le AI citano fotovoltaicopro.it? (rapporto del ' . TpsSeoUi::e(substr((string)($ai['generated_at'] ?? ''), 0, 10)) . ')</h2><p class="seo-note">Domande che un utente farebbe a un assistente AI; "citato" = link al sito nella risposta, "nominato" = marchio senza link. Fonte: OpenSEO, una volta al mese.</p>'
             . TpsSeoUi::table(array_merge(['Domanda'], array_map('ucfirst', $engines)), array_map(fn($pr) => array_merge([TpsSeoUi::e((string)($pr['prompt'] ?? ''))], array_map(fn($e) => $cell($pr['engines'][$e] ?? null), $engines)), $prompts));
         if (!empty($ai['competitors'])) $h .= '<h3>Chi viene citato al posto nostro</h3>' . TpsSeoUi::table(['Sito', 'Citazioni'], array_map(fn($c) => [TpsSeoUi::e((string)($c['domain'] ?? '')), TpsSeoUi::n((int)($c['mentions'] ?? 0))], array_slice((array)$ai['competitors'], 0, 12)));
         $h .= '</section>';
-    } else $h .= '<section class="panel"><h2>Citazioni nelle risposte delle AI</h2><p>Gratis: <strong>Bing Webmaster Tools → AI Performance</strong> mostra quante volte le pagine di uPakk sono citate nelle risposte di Copilot e di Bing. Il controllo su ChatGPT, Gemini, Perplexity e Claude con OpenSEO è a pagamento (circa 3.500 crediti per 12 domande): si attiva solo su decisione del titolare e compare qui.</p><p><a class="seo-url" href="https://www.bing.com/webmasters/aiperformance?siteUrl=' . TpsSeoUi::e(rawurlencode($m->settings()['bing_site'])) . '" target="_blank" rel="noopener noreferrer">Apri AI Performance su Bing ↗</a></p></section>';
+    } else $h .= '<section class="panel"><h2>Citazioni nelle risposte delle AI</h2><p>Gratis: <strong>Bing Webmaster Tools → AI Performance</strong> mostra quante volte le pagine di fotovoltaicopro.it sono citate nelle risposte di Copilot e di Bing. Il controllo su ChatGPT, Gemini, Perplexity e Claude con OpenSEO è a pagamento (circa 3.500 crediti per 12 domande): si attiva solo su decisione del titolare e compare qui.</p><p><a class="seo-url" href="https://www.bing.com/webmasters/aiperformance?siteUrl=' . TpsSeoUi::e(rawurlencode($m->settings()['bing_site'])) . '" target="_blank" rel="noopener noreferrer">Apri AI Performance su Bing ↗</a></p></section>';
     // rapporto backlink
     if ($bl) {
         $s = (array)($bl['summary'] ?? []);
@@ -454,7 +454,7 @@ function tpsSeoTabAi(TpsSeoManager $m, TpsSeoReport $r, array $p, string $base, 
             . TpsSeoUi::tile('Nuovi nel mese', TpsSeoUi::n(count((array)($bl['new'] ?? []))), '', [], '', false, false, 'green', 'spark')
             . TpsSeoUi::tile('Persi nel mese', TpsSeoUi::n(count((array)($bl['lost'] ?? []))), '', [], '', false, false, 'red', 'alert')
             . '</div>';
-        $h .= '<section class="panel"><h2>Siti che linkano uPakk (rapporto del ' . TpsSeoUi::e(substr((string)($bl['generated_at'] ?? ''), 0, 10)) . ')</h2>'
+        $h .= '<section class="panel"><h2>Siti che linkano fotovoltaicopro.it (rapporto del ' . TpsSeoUi::e(substr((string)($bl['generated_at'] ?? ''), 0, 10)) . ')</h2>'
             . TpsSeoUi::table(['Sito', 'Pagina che linka', 'Testo del link', 'Visto dal'], array_map(fn($x) => [TpsSeoUi::e((string)($x['domain'] ?? '')), isset($x['url']) ? '<a class="seo-url" href="' . TpsSeoUi::e((string)$x['url']) . '" target="_blank" rel="noopener noreferrer nofollow">' . TpsSeoUi::e(mb_substr((string)$x['url'], 0, 70)) . '</a>' : '—', TpsSeoUi::e((string)($x['anchor'] ?? '')), TpsSeoUi::e(substr((string)($x['first_seen'] ?? ''), 0, 10))], array_slice((array)($bl['top'] ?? []), 0, 50)), 'Ancora nessun link da altri siti: è il prossimo lavoro (consorzi, Pro Loco, associazioni, stampa locale).')
             . '</section>';
     }
