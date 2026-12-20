@@ -40,6 +40,48 @@ final class TwcPluginApi
 
     public function __construct(public readonly string $id, public readonly array $manifest, private readonly ?PDO $pdo, private readonly string $dataRoot) {}
 
+    /** Runtime 1.6: invio tramite l'SMTP del Core (impostato dal runtime). */
+    private ?Closure $mailer = null;
+    private int $mailSent = 0;
+    /** Runtime 1.7: indirizzo dell'Amministratore tecnico (impostato dal runtime, mai restituito al plugin). */
+    private ?Closure $adminEmail = null;
+
+    /** @internal usato da TwcRuntime */
+    public function bindMailer(Closure $mailer): void { $this->mailer = $mailer; }
+    /** @internal usato da TwcRuntime */
+    public function bindAdminEmail(Closure $f): void { $this->adminEmail = $f; }
+
+    /**
+     * Runtime 1.7 — email di solo testo all'Amministratore tecnico (capacità "mail"): il Core legge l'indirizzo dal proprio
+     * archivio e il plugin non lo vede mai. Stessi limiti e stesse eccezioni di mail(). Allineato al core Trasys-Italy/upakk.
+     */
+    public function mailAdmin(string $subject, string $text): void
+    {
+        $this->need('mail');
+        $to = $this->adminEmail !== null ? (string)($this->adminEmail)() : '';
+        if ($to === '') throw new RuntimeException('email dell\'Amministratore tecnico non disponibile');
+        $this->mail($to, $subject, $text);
+    }
+
+    /**
+     * Runtime 1.6 — email di solo testo tramite l'SMTP configurato nel pannello tecnico del Core (capacità "mail").
+     * Oggetto ridotto ad ASCII (max 160), testo max 8000 caratteri, al massimo 50 email per richiesta e per plugin.
+     * Eccezione se l'SMTP del Core non è configurato o l'invio fallisce: il plugin decide se ritentare.
+     */
+    public function mail(string $to, string $subject, string $text): void
+    {
+        $this->need('mail');
+        $to = trim($to);
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $to)) throw new InvalidArgumentException($this->id . ': destinatario non valido');
+        if (++$this->mailSent > 50) throw new RuntimeException($this->id . ': troppe email in una richiesta');
+        $ascii = function_exists('iconv') ? (string)@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $subject) : $subject;
+        $ascii = trim((string)preg_replace('/[^\x20-\x7e]+/', '', str_replace(['«', '»', '→'], ['"', '"', '->'], $ascii === '' ? $subject : $ascii)));
+        $ascii = substr($ascii !== '' ? $ascii : 'Notifica', 0, 160);
+        $text = mb_substr(str_replace("\r\n", "\n", $text), 0, 8000);
+        if ($this->mailer === null) throw new RuntimeException('invio email non disponibile');
+        ($this->mailer)($to, $ascii, $text);
+    }
+
     private function need(string $cap): void
     {
         if (!in_array($cap, $this->manifest['capabilities'] ?? [], true)) throw new TwcPluginCapabilityError($this->id . ': capacità non dichiarata ' . $cap);
@@ -229,6 +271,34 @@ final class TwcRuntime
         foreach ($api->opActions as $name => $a) if (isset($this->opActions[$name])) throw new RuntimeException("azione $name già usata");
         foreach ($api->opSections as $sid => $sec) $this->opSections[$sid] ??= ['plugin' => $id] + $sec;
         foreach ($api->opActions as $name => $a) $this->opActions[$name] = ['plugin' => $id] + $a;
+        $api->bindMailer(fn(string $to, string $subject, string $text) => $this->sendMail($to, $subject, $text));
+        $api->bindAdminEmail(fn(): string => $this->adminEmail());
+    }
+
+    /** Runtime 1.7 — indirizzo dell'Amministratore tecnico sostituibile nei test: fn(): string. */
+    public ?Closure $adminEmailFor = null;
+
+    private function adminEmail(): string
+    {
+        if ($this->adminEmailFor !== null) return (string)($this->adminEmailFor)();
+        if ($this->pdo === null) return '';
+        try { $e = $this->pdo->query('SELECT email FROM twc_admin WHERE id=1')->fetchColumn(); }
+        catch (Throwable) { return ''; }
+        return is_string($e) && filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : '';
+    }
+
+    /** Runtime 1.6 — invio sostituibile nei test: fn(string $to, string $subject, string $text): void. */
+    public ?Closure $mailer = null;
+
+    private function sendMail(string $to, string $subject, string $text): void
+    {
+        if ($this->mailer !== null) { ($this->mailer)($to, $subject, $text); return; }
+        if (!function_exists('smtpLoad')) require_once __DIR__ . '/smtp-core.php';
+        if (!function_exists('keyRead')) require_once __DIR__ . '/core-crypto.php';
+        $cfg = smtpLoad($this->privateDir);
+        if ($cfg === null) throw new RuntimeException('SMTP del Core non configurato (pannello tecnico → SMTP)');
+        try { smtpSendText($cfg, $to, $subject, $text); }
+        catch (Throwable $e) { throw new RuntimeException('invio non riuscito' . (smtpLastDetail() !== '' ? ': ' . smtpLastDetail() : '')); }
     }
 
     /**

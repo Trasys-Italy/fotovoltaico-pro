@@ -223,3 +223,23 @@ Richiesta/deroga Antonio 2026-12-19: editor nel backend amministratore operativo
 - `docs/analytics-readonly-api.md` — API Analytics di lettura e gestione chiave (PR #90, #95, #99, #101)
 - `docs/blog-editor-manuale.md` — editor manuale Blog: uso, architettura, limiti (PR #94, #96)
 - Questo documento: `docs/modifiche-claude-2026-12-19.md`
+
+## 13. Allineamento SEO Manager al core 0.6.1 + audit email (20/12/2026)
+
+- Su richiesta di Antonio («fai entrambe le cose»): plugin `tps-seo-manager`
+  riallineato da 0.5.3 a `Trasys-Italy/upakk` 0.6.1, con audit giornaliero
+  via email dalle 01:00 Europe/Rome all'Amministratore tecnico via
+  `$tps->mailAdmin()`, accessi totali hits e OAuth Search Console.
+- Overlay locali preservati: API di lettura Analytics/SEO con chiave dal
+  pannello, default lingue `it`, guardia dominio sui rapporti importati,
+  endpoint `backend/analytics-api.php` invariato.
+- Runtime Core portato dal master: `mail()` 1.6 + `mailAdmin()` 1.7 in
+  `backend/plugin-runtime.php`, `backend/smtp-core.php` e
+  `backend/core-crypto.php` allineati (index.php usa il file condiviso),
+  `backend/seo-oauth-return.php` aggiunto, cron con require crypto/SMTP.
+- Pubblicazione: merge sul branch operativo + commit trigger esatto
+  «Publish TPS Lead Capture to Fotovoltaico Pro production» se richiesto
+  dal workflow; nessuna email di prova inviata da Muse, prima email delle
+  01:00 e pannello autenticato verificati da Antonio.
+- Rollback: revert della PR di allineamento sul branch operativo e nuova
+  pubblicazione con trigger; tabelle hits nuove restano innocue.
