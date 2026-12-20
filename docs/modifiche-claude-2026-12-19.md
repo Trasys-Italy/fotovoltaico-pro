@@ -243,3 +243,5 @@ Richiesta/deroga Antonio 2026-12-19: editor nel backend amministratore operativo
   01:00 e pannello autenticato verificati da Antonio.
 - Rollback: revert della PR di allineamento sul branch operativo e nuova
   pubblicazione con trigger; tabelle hits nuove restano innocue.
+
+- Merge allineamento SEO Manager 0.6.1: PR #109, merge `da51ecc` sul branch operativo; pubblicazione con commit trigger.
