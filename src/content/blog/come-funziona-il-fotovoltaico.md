@@ -10,7 +10,7 @@ draft: false
 
 Un impianto fotovoltaico aziendale trasforma la luce del sole in elettricità per macchine, uffici e servizi. I moduli producono corrente continua, l’inverter la converte in corrente alternata e l’energia alimenta prima i carichi accesi in quel momento: è questa coincidenza tra produzione e consumo, più della potenza da sola, a ridurre i prelievi dalla rete.
 
-## Qual è il percorso dell’energia, dai moduli ai carichi?
+## Dai Pannelli alle utenze: qual è il percorso dell’energia?
 
 Le celle dei moduli, esposte alla radiazione solare, generano corrente continua. Più celle formano un modulo e più moduli collegati formano le stringhe che alimentano l’inverter. ENEA descrive l’impianto come generatore, sistema di condizionamento e controllo della potenza — l’inverter — ed eventuale accumulatore.
 
