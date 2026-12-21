@@ -34,6 +34,10 @@ final class TpsSeoManager
         // per le tabelle http_* della variante locale, senza le tabelle hits del core 0.6.0.
         TpsSeoDb::ensure3($db->pdo, fn(string $n) => $db->t($n));
         if (!is_file($dataDir . '/schema-3')) @file_put_contents($dataDir . '/schema-3', gmdate('c'));
+        if (!is_file($dataDir . '/schema-4')) {
+            TpsSeoDb::ensure4($db->pdo, fn(string $n) => $db->t($n));
+            @file_put_contents($dataDir . '/schema-4', gmdate('c'));
+        }
     }
 
     // ------------------------------------------------------------------ impostazioni
@@ -47,8 +51,11 @@ final class TpsSeoManager
         if ($s['docroot'] === '') $s['docroot'] = dirname($this->pluginDir, 3); // backend/plugins/<id> → cartella del sito
         if ($s['property'] === '' && $s['host'] !== '') $s['property'] = 'sc-domain:' . preg_replace('/^www\./', '', $s['host']);
         if ($s['bing_site'] === '' && $s['host'] !== '') $s['bing_site'] = 'https://' . $s['host'] . '/';
-        if ($s['indexnow_key'] === '' && is_dir($s['docroot'])) {
-            // chiave IndexNow pubblicata con il sito: file <32 esadecimali>.txt che contiene il proprio nome
+        if (is_dir($s['docroot']) && !TpsSeoIndexNow::keyFileOk($s['docroot'], (string)$s['indexnow_key'])) {
+            // Chiave IndexNow pubblicata con il sito: file <32 esadecimali>.txt che contiene il proprio nome.
+            // Il file pubblicato è la prova di proprietà: si adotta anche se nel pannello resta una chiave
+            // precedente il cui file manca o non è valido. Se la chiave configurata ha il suo file valido,
+            // resta quella (comportamento invariato).
             foreach (glob(rtrim($s['docroot'], '/') . '/*.txt') ?: [] as $f) {
                 $k = basename($f, '.txt');
                 if (preg_match('/^[a-f0-9]{32}$/D', $k) && trim((string)file_get_contents($f)) === $k) { $s['indexnow_key'] = $k; break; }
@@ -244,6 +251,16 @@ final class TpsSeoManager
     {
         $file = $this->logPath();
         if ($file === null) throw new RuntimeException('log del sito non trovato in ~/access-logs: impostare il percorso nel pannello tecnico');
+        $lock = fopen($this->dataDir . '/log-ingest.lock', 'c');
+        if (!$lock) throw new RuntimeException('lock del log non disponibile');
+        try {
+            if (!flock($lock, LOCK_EX | LOCK_NB)) throw new RuntimeException('lettura del log già in corso');
+            return $this->readLog($file);
+        } finally { fclose($lock); }
+    }
+
+    private function readLog(string $file): string
+    {
         $state = $this->readJson('log-state.json');
         $rebuilt = false;
         if (($state['v'] ?? 1) < self::TRAFFIC_VERSION) {
@@ -413,13 +430,7 @@ final class TpsSeoManager
     /** Rapporti importati (OpenSEO: visibilità AI, backlink), scritti da un workflow in imports/. */
     public function import(string $name): array
     {
-        if (!preg_match('/^[a-z-]{2,40}$/D', $name)) return [];
-        $report = $this->readJson('imports/' . $name . '.json');
-        $domain = $report['domain'] ?? null;
-        $host = strtolower($this->settings()['host']);
-        if (!is_string($domain) || $host === '') return [];
-        $normalize = static fn(string $value): string => preg_replace('/^www\./', '', strtolower(trim($value)));
-        return $normalize($domain) === $normalize($host) ? $report : [];
+        return preg_match('/^[a-z-]{2,40}$/D', $name) ? $this->readJson('imports/' . $name . '.json') : [];
     }
 
     // ------------------------------------------------------------------ file
