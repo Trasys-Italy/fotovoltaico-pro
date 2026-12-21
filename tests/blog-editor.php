@@ -12,7 +12,7 @@ function check(bool $ok, string $label): void
 }
 
 $posts = blogEditorManifest();
-check(count($posts) === 12, 'manifesto con 12 articoli');
+check(count($posts) === 13, 'manifesto con 13 articoli');
 $slug = 'fotovoltaico-aziendale-accumulo-si-o-no';
 check(isset($posts[$slug]) && $posts[$slug]['topic'] === 'Accumulo', 'articolo accumulo con argomento');
 
