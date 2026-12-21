@@ -1,5 +1,9 @@
 # Changelog — TPS SEO Manager
 
+## Allineamento locale al core 0.6.2 — 21/12/2026
+
+- Audit email: errori 5xx divisi per codice e percorso (tabella `server_errors`, schema 4); il 503 dell'endpoint analytics senza chiave è «atteso» e non fa scattare «Da guardare». Overlay locali invariati.
+
 ## Allineamento locale al core 0.6.1 — 20/12/2026
 
 - Plugin riallineato a `Trasys-Italy/upakk` 0.6.1 (audit giornaliero email 01:00 Europe/Rome via `$tps->mailAdmin()`, accessi totali hits, OAuth Search Console).

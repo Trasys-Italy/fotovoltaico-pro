@@ -245,3 +245,12 @@ Richiesta/deroga Antonio 2026-12-19: editor nel backend amministratore operativo
   pubblicazione con trigger; tabelle hits nuove restano innocue.
 
 - Merge allineamento SEO Manager 0.6.1: PR #109, merge `da51ecc` sul branch operativo; pubblicazione con commit trigger.
+
+## 14. Audit email: 5xx per codice e percorso (21/12/2026)
+
+- Su richiesta di Antonio: `tps-seo-manager` allineato al core 0.6.2.
+  L'audit giornaliero divide gli errori 5xx per codice HTTP e percorso
+  (tabella `server_errors`, schema 4, percorsi senza query string); il 503
+  dell'endpoint analytics senza chiave è etichettato «atteso» e non fa
+  scattare l'avviso «Da guardare». Overlay locali invariati, nessuna email
+  di prova: verifica alla prossima email delle 01:00.
