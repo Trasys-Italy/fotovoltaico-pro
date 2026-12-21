@@ -1,5 +1,5 @@
 ---
-title: "Quanto produce un 50 kWp su un capannone?"
+title: "50 kWp su un capannone: quanto produce?"
 description: "Un esempio per una PMI a Bergamo, dalla produzione stimata a autoconsumo, energia immessa e risparmio in bolletta."
 published: 2026-12-08
 author: Redazione Fotovoltaico Pro

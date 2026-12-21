@@ -45,6 +45,28 @@ const fields = [
       </form>
     </div>
   </section>
+  <section class="wrap consultation-detail">
+    <h2>Cosa succede dopo l’invio del modulo</h2>
+    <p>La consulenza è gratuita e non ti impegna ad acquistare un impianto. Dopo l’invio, un consulente ti ricontatta ai recapiti indicati per capire come consuma la tua azienda: quanta energia usa in un anno, in quali orari e giorni lavora, quanta superficie utile ha a disposizione e se l’immobile è di proprietà o in affitto. Sono le stesse informazioni che servono per dimensionare correttamente l’impianto e per confrontare le formule possibili, dall’acquisto al leasing, dal noleggio operativo al contratto di fornitura a lungo termine.</p>
+    <p>Se dai primi dati emerge che il fotovoltaico può avere senso per la tua impresa, il passo successivo è una valutazione più precisa, con sopralluogo quando serve: si verificano copertura, ombre, vincoli e quadro elettrico, e si stimano produzione attesa, autoconsumo e risparmio in bolletta con ipotesi dichiarate. Se invece i numeri non tornano — consumi troppo bassi nelle ore di sole, superficie insufficiente, immobile in affitto con orizzonte breve — te lo diciamo prima di farti perdere tempo con preventivi non confrontabili.</p>
+    <h2>Cosa preparare per la prima chiamata</h2>
+    <ul>
+      <li><strong>Una bolletta elettrica recente</strong>, meglio se con i consumi divisi per fascia oraria: è il punto di partenza per stimare quanta energia prodotta verrebbe autoconsumata subito.</li>
+      <li><strong>Giorni e orari di attività</strong>: turni, aperture nel weekend, chiusure stagionali. Due aziende con gli stessi consumi annui possono avere risultati molto diversi.</li>
+      <li><strong>Superficie disponibile</strong>: tetto, terreno o pensiline, con una stima dei metri quadrati utili e di eventuali ostacoli.</li>
+      <li><strong>Obiettivo principale</strong>: ridurre la bolletta, evitare l’investimento iniziale, coprire anche i consumi serali con un accumulo, o documentare la riduzione delle emissioni.</li>
+    </ul>
+    <p>Non hai ancora questi dati? Compila comunque il modulo: li raccoglierete insieme durante la consulenza. Per arrivare preparato puoi leggere <a href="/blog/5-domande-prima-di-un-preventivo-fotovoltaico/">le 5 domande da farsi prima di un preventivo fotovoltaico</a> e provare una prima stima con il <a href="/configuratore/">simulatore fotovoltaico per aziende</a>.</p>
+    <h2>Domande frequenti</h2>
+    <h3>La consulenza è davvero gratuita?</h3>
+    <p>Sì: la prima valutazione serve a capire costi e benefici per la tua azienda e non comporta alcun obbligo di acquisto o di firma.</p>
+    <h3>Devo telefonare io?</h3>
+    <p>No. Lasci i recapiti nel modulo e ti ricontatta un consulente. Se preferisci scrivere, puoi usare WhatsApp al numero <strong>320 471 55 99</strong> con l’icona qui sopra.</p>
+    <h3>Cosa fate con i miei dati?</h3>
+    <p>I dati del modulo servono a ricontattarti e a preparare la valutazione, come descritto nell’<a href="/privacy/#lead-capture">informativa privacy</a> che accetti prima dell’invio. Non servono a inviare offerte generiche: la valutazione parte dai consumi e dalla superficie della tua sede.</p>
+    <h3>La mia azienda è in affitto: ha senso chiedere?</h3>
+    <p>Può averlo, ma cambiano le formule possibili e l’orizzonte di rientro: indicalo nella prima chiamata, così la valutazione tiene conto della durata del contratto e degli accordi con il proprietario.</p>
+  </section>
   <script>
     const form = document.querySelector<HTMLFormElement>('#lead-form')!;
     const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
@@ -166,6 +188,8 @@ const fields = [
   </script>
 </Base>
 <style>
+  .consultation-detail { padding-block:0 clamp(32px, 6vw, 72px); max-width:860px; }
+  .consultation-detail li { margin-block:.5rem; }
   .consultation { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:clamp(24px, 5vw, 72px); padding-block:clamp(32px, 6vw, 80px); }
   .lead-overview h1 { font-size:clamp(2rem, 4vw, 3.8rem); line-height:1.07; }
   .lead-overview li { margin-block:.6rem; }
