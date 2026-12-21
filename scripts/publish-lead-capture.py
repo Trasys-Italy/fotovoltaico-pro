@@ -377,9 +377,28 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
         # Keep editorial content already published from the TPS editor for
         # existing articles; the index and articles not live yet come from
         # the verified build so new posts are listed and reachable.
+        # Eccezione (approfondimento thin 2026-12-21, contenuti approvati da
+        # Antonio prima della pubblicazione): per gli slug in
+        # REPO_ARTICLE_SLUGS vince la versione del repository, altrimenti
+        # l'approfondimento non arriverebbe mai online. Gli override
+        # dell'editor per questi articoli vengono sostituiti.
+        REPO_ARTICLE_SLUGS = {
+            "5-domande-prima-di-un-preventivo-fotovoltaico",
+            "ambiente-e-decarbonizzazione",
+            "aspetti-tecnici-e-realizzazione",
+            "carbon-footprint-esg",
+            "come-funziona-il-fotovoltaico",
+            "fotovoltaico-50-kwp-capannone",
+            "fotovoltaico-aziendale-accumulo-si-o-no",
+            "fotovoltaico-aziendale-prima-capisci-poi-scegli",
+            "incentivi-e-investimenti",
+            "risparmio-e-autoconsumo",
+            "scegliere-impianto",
+        }
         css = Path("src/styles/lead-capture.css").read_bytes()
         for name in blog:
-            if backup[name] is not None and name != "blog/index.html":
+            slug = name.removeprefix("blog/").removesuffix("/index.html")
+            if backup[name] is not None and name != "blog/index.html" and slug not in REPO_ARTICLE_SLUGS:
                 changes[name] = add_editorial_navigation(backup[name], css, name)
             else:
                 changes[name] = add_editorial_navigation(changes[name], css, name)
@@ -415,7 +434,7 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 # essere live, altrimenti la pubblicazione non è andata a buon fine.
                 # Nota: il trigger di pubblicazione deve toccare un path del
                 # workflow, un commit vuoto non fa partire la run.
-                ("blog/", b"<title>Blog | Fotovoltaico Pro</title>"),
+                ("blog/", b"<title>Blog fotovoltaico aziendale | Fotovoltaico Pro</title>"),
                 ("blog/", b'id="blog-filters"'), ("blog/", b'id="filter-year"'),
                 ("blog/", b'class="blog-cards"'), ("blog/", b'class="blog-card"'),
                 # Tasto «Contattami» vicino a «Compila il form» (2026-12-19).
