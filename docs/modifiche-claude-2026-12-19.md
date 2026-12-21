@@ -254,3 +254,5 @@ Richiesta/deroga Antonio 2026-12-19: editor nel backend amministratore operativo
   dell'endpoint analytics senza chiave è etichettato «atteso» e non fa
   scattare l'avviso «Da guardare». Overlay locali invariati, nessuna email
   di prova: verifica alla prossima email delle 01:00.
+
+- Merge audit 5xx 0.6.2: PR #111, merge `8dfabba` sul branch operativo; pubblicazione con commit trigger.
