@@ -114,6 +114,9 @@ def add_whatsapp_link(page, name):
     anche nel corpo pagina vicino al form, quindi con una sola occorrenza
     (quella nel corpo, dal sorgente) si aggiunge comunque quella nel footer.
     """
+    if name == "blog/valore-tetto-profilo-di-consumo/index.html":
+        # Articolo approvato da Antonio con CTA unica al form, senza WhatsApp.
+        return page
     if name == "richiedi-consulenza/index.html":
         if page.count(WHATSAPP_HREF) >= 2:
             return page
@@ -461,6 +464,12 @@ def install(root, form_only=False, workspaces=False, funnels=False, catalog=Fals
                 # WhatsApp anche nel corpo di richiedi-consulenza, vicino al
                 # form, non solo nel footer (Antonio 2026-12-19 23:14).
                 ("richiedi-consulenza/", b'fvp-whatsapp-consulenza" href="https://wa.me/393204715599"'),
+                # Articolo profilo di consumo approvato e pubblicato il 2026-12-21.
+                ("blog/", b'/blog/valore-tetto-profilo-di-consumo/'),
+                ("blog/", b'/foto/blog-profilo-consumo.webp'),
+                ("blog/valore-tetto-profilo-di-consumo/", "Il valore del tetto sta nel profilo di consumo".encode()),
+                ("blog/valore-tetto-profilo-di-consumo/", b'campagna=blog-profilo-consumo'),
+                ("sitemap.xml", b'https://fotovoltaicopro.it/blog/valore-tetto-profilo-di-consumo/'),
             ]
             if form_only:
                 public_checks = [("richiedi-consulenza/", b'id="lead-form"')]

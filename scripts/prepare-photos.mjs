@@ -40,7 +40,9 @@ const photos = [
   { "name": "blog-carbon-footprint", "id": 9034223 },
   { "name": "blog-come-funziona", "id": 11645013 },
   { "name": "blog-risparmio", "id": 1267329 },
-  { "name": "blog-analisi-economica", "id": 6930597 }
+  { "name": "blog-analisi-economica", "id": 6930597 },
+  // Copertina articolo profilo di consumo (2026-12-21), Pexels 8783541.
+  { "name": "blog-profilo-consumo", "id": 8783541 }
 ];
 await mkdir('public/foto',{recursive:true});
 for (const [i,p] of photos.entries()) {

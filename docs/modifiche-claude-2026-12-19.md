@@ -245,3 +245,25 @@ Richiesta/deroga Antonio 2026-12-19: editor nel backend amministratore operativo
   pubblicazione con trigger; tabelle hits nuove restano innocue.
 
 - Merge allineamento SEO Manager 0.6.1: PR #109, merge `da51ecc` sul branch operativo; pubblicazione con commit trigger.
+
+
+## 14. Articolo blog «Il valore del tetto sta nel profilo di consumo» (21/12/2026)
+
+- Testo approvato da Antonio il 2026-12-21 («Approvo il testo: pubblica
+  l'articolo»), qualità editoriale 92/100, fonti primarie GSE/ARERA/PVGIS e
+  caso Würth attribuito e delimitato. Assorbe il brief pendente «Quanto
+  consuma la tua azienda?», da non scrivere come articolo separato.
+- File: nuovo `src/content/blog/valore-tetto-profilo-di-consumo.md` (13°
+  articolo), argomento «Profilo di consumo» in `src/data/blog-topics.json`,
+  copertina `/foto/blog-profilo-consumo.webp` generata in build da Pexels
+  8783541 (licenza libera, verificata visivamente) tramite
+  `scripts/prepare-photos.mjs`, manifesto editor rigenerato
+  (`backend/blog-editor-posts.php`), conteggi articoli aggiornati a 13 in
+  test e workflow.
+- CTA unica al form con provenienza `blog-profilo-consumo`, senza blocco
+  WhatsApp come approvato: `scripts/publish-lead-capture.py` non inietta
+  WhatsApp in questa pagina e verifica live articolo, card indice,
+  copertina, provenienza CTA e sitemap, con rollback se mancano.
+- Base: head operativa `a82c556`, dopo merge e trigger pubblicazione
+  PR #110 (approfondimento thin approvato); nessuna modifica a quei
+  contenuti.
