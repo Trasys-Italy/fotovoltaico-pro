@@ -1,4 +1,4 @@
-# 2026-12-09 https://www.enel.it/sitemap.xml (urlset); filtro URL: fotovolta, pv-simulator, pannell, solare; 177 di 3101 voci
+# 2026-12-23 https://www.enel.it/sitemap.xml (urlset); filtro URL: fotovolta, pv-simulator, pannell, solare; 177 URL filtrati
 https://www.enel.it/en-us/assistenza/prodotti-servizi/domande-risposte-solare-fotovoltaico
 https://www.enel.it/en-us/blog/guide/autorizzazioni-fotovoltaico
 https://www.enel.it/en-us/blog/guide/batterie-accumulo-fotovoltaico
@@ -124,6 +124,7 @@ https://www.enel.it/it-it/blog/guide/vantaggi-solare-termico
 https://www.enel.it/it-it/blog/storie/3-sun-fotovoltaico-italiano
 https://www.enel.it/it-it/blog/storie/collaborazione-enel-rummo-fotovoltaico
 https://www.enel.it/it-it/blog/storie/la-community-del-fotovoltaico-con-batteria
+https://www.enel.it/it-it/flessibilita-energetica/soluzioni/enel-flex-bess-fotovoltaico-con-accumulo
 https://www.enel.it/it-it/form/b2b-lead-form-fotovoltaico
 https://www.enel.it/it-it/fotovoltaico
 https://www.enel.it/it-it/fotovoltaico/appartamento
@@ -166,7 +167,6 @@ https://www.enel.it/it-it/fotovoltaico/pannelli/sun-prime-4kw
 https://www.enel.it/it-it/fotovoltaico/pannelli/sun-prime-6kw
 https://www.enel.it/it-it/imprese/bandi-incentivi/facility-parco-agrisolare
 https://www.enel.it/it-it/imprese/impianti-fotovoltaici
-https://www.enel.it/it-it/imprese/impianti-fotovoltaici/richiedi-informazioni-test
 https://www.enel.it/it-it/imprese/impianti-fotovoltaici/storage
 https://www.enel.it/it-it/landing/casa/fotovoltaico-3sun
 https://www.enel.it/it-it/landing/casa/fotovoltaico-old-template

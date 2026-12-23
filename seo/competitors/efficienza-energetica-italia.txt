@@ -1,4 +1,4 @@
-# 2026-12-09 https://www.efficienzaenergeticaitalia.it/sitemap.xml (urlset)
+# 2026-12-23 https://www.efficienzaenergeticaitalia.it/sitemap.xml (urlset)
 https://www.efficienzaenergeticaitalia.it
 https://www.efficienzaenergeticaitalia.it/agrivoltaico
 https://www.efficienzaenergeticaitalia.it/autori
@@ -44,14 +44,11 @@ https://www.efficienzaenergeticaitalia.it/hubfs/Autori/Autori_BN/Francesco_Zaram
 https://www.efficienzaenergeticaitalia.it/hubfs/Autori/Autori_BN/Gabriele%20Belluz%20-%20Pic1.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Autori/Autori_BN/alberto_zanella_viessmann.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Autori/Autori_BN/massimo-avesani.jpg
-https://www.efficienzaenergeticaitalia.it/hubfs/Autori/Autori_BN/simone.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog%20Residenziale/Authors/ALBERTO%20VILLA.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog%20Residenziale/Ecobonus%20110.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog%20Residenziale/funziona-pannello-solare-esperti.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog%20Residenziale/nuova-normativa.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog%20Residenziale/pannello-solare-termico-piano-sottovuoto.jpg
-https://www.efficienzaenergeticaitalia.it/hubfs/Blog/Biomassa/VITOFLEX-300-FSB_00026.jpg
-https://www.efficienzaenergeticaitalia.it/hubfs/Blog/Biomassa/caldaia-a-biomassa-conviene.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog/Biomassa/come%20si%20installa%20caldaia%20a%20biomassa.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog/Biomassa/installazione%20caldaia%20a%20biomassa.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Blog/Cantine/cantina-vinicola-basso-consumo-energetico-compressor.jpg
@@ -120,6 +117,7 @@ https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industri
 https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Bilancio%20Combinata.png
 https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Bilancio%20Separato.png
 https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Bilancio%20energetico%20cogeneratore%20a%20metano.png
+https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Biomassa/Caldaia_Biomassa_lr.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Bolletta%20Elettrica%20CI/Bolletta_elettrica_C&I_2.jpeg
 https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Bolletta%20Elettrica%20CI/Bolletta_elettrica_C&I_3.jpeg
 https://www.efficienzaenergeticaitalia.it/hubfs/Portale%20Commerciale%20Industriale/Bolletta_elettrica_C&I_1_low.jpg
@@ -158,6 +156,7 @@ https://www.efficienzaenergeticaitalia.it/hubfs/PvnA.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Regolazione-cogeneratore.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Ritorno%20eco%20Coge.png
 https://www.efficienzaenergeticaitalia.it/hubfs/Scelta%20cogeneratore.png
+https://www.efficienzaenergeticaitalia.it/hubfs/Seghereia%20con%20deposito%20cippato.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Sistema%20VRF.png
 https://www.efficienzaenergeticaitalia.it/hubfs/Stefania-Brentaroli_Resp_Marketing_Viessmann_Italia_ufficiale_B_N.jpg
 https://www.efficienzaenergeticaitalia.it/hubfs/Stock%20images/Businesswoman%20carrying%20stack%20of%20file%20folders%20while%20using%20mobile%20phone%20in%20the%20office.jpeg
