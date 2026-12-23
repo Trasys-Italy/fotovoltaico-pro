@@ -1,0 +1,148 @@
+name: Release the SEO email audit
+on:
+  pull_request:
+    branches: [feature/fvp-twc-cutover]
+    paths: ['.github/workflows/fvp-seo-email-release.yml']
+  push:
+    branches: [feature/fvp-twc-cutover]
+    paths: ['.github/workflows/fvp-seo-email-release.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fvp-live-seo
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, mbstring, pdo_sqlite, sodium
+      - name: Validate the audit and plugin runtime
+        run: |
+          set -euo pipefail
+          find backend tps/plugins/tps-seo-manager -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tps/plugins/tps-seo-manager/tests/PluginTest.php
+          php tests/plugin-dashboard.php
+          python3 -c 'import json; assert json.load(open("tps/plugins/tps-seo-manager/twc-plugin.json"))["version"] == "0.6.2"'
+  release:
+    if: github.event_name == 'push' && github.run_attempt == 1
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install audit 0.6.2 with FTPS readback and rollback
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PRODUCTION_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PRODUCTION_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import ssl
+          from ftplib import FTP_TLS, error_perm
+          from pathlib import Path, PurePosixPath
+          from urllib.request import urlopen
+
+          host = os.environ['FTP_SERVER']
+          username = os.environ['FTP_USERNAME']
+          if (host, username) != ('ns800.seeoux.com', 'deploy-production@fotovoltaicopro.it'):
+              raise SystemExit('Unexpected production FTPS destination')
+
+          plugin = 'backend/plugins/tps-seo-manager'
+          source = Path('tps/plugins/tps-seo-manager')
+          manifest_path = f'{plugin}/.twc-files.json'
+          plugin_files = (
+              'src/AccessLog.php', 'src/Audit.php', 'src/Db.php',
+              'src/Manager.php', 'src/Report.php', 'src/SearchConsole.php',
+              'src/Ui.php', 'src/panels.php', 'src/plugin.php', 'twc-plugin.json',
+          )
+          core_files = (
+              'backend/core-crypto.php', 'backend/smtp-core.php',
+              'backend/plugin-runtime.php', 'backend/seo-oauth-return.php',
+              'backend/index.php', 'backend/tools/cron.php',
+          )
+          changes = {name: Path(name).read_bytes() for name in core_files}
+          changes.update({f'{plugin}/{name}': (source / name).read_bytes() for name in plugin_files})
+          new_files = {f'{plugin}/src/Audit.php', 'backend/seo-oauth-return.php'}
+
+          with FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
+              ftp.connect(host)
+              ftp.login(username, os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+
+              def read(path):
+                  data = io.BytesIO()
+                  ftp.retrbinary('RETR ' + path, data.write)
+                  return data.getvalue()
+
+              def backup_file(path):
+                  try:
+                      return read(path)
+                  except error_perm as error:
+                      if path not in new_files or not str(error).startswith('550 '):
+                          raise
+                      parent = str(PurePosixPath(path).parent)
+                      entries = {PurePosixPath(name).name for name in ftp.nlst(parent)}
+                      if PurePosixPath(path).name in entries:
+                          raise
+                      return None
+
+              def replace(path, data):
+                  temp = f'{path}.{os.environ["GITHUB_RUN_ID"]}.tmp'
+                  ftp.storbinary('STOR ' + temp, io.BytesIO(data))
+                  if read(temp) != data:
+                      raise RuntimeError(f'Temporary upload mismatch: {path}')
+                  ftp.rename(temp, path)
+
+              backup = {path: backup_file(path) for path in changes}
+              backup[manifest_path] = read(manifest_path)
+              manifest = json.loads(backup[manifest_path])
+              live_version = json.loads(backup[f'{plugin}/twc-plugin.json'])['version']
+              if live_version not in {'0.5.3', '0.6.1', '0.6.2'}:
+                  raise RuntimeError(f'Unexpected SEO plugin version: {live_version}')
+              for name in plugin_files:
+                  old = backup[f'{plugin}/{name}']
+                  expected = manifest['files'].get(name)
+                  if old is not None and hashlib.sha256(old).hexdigest() != expected:
+                      raise RuntimeError(f'Production manifest mismatch: {name}')
+                  if old is None and expected is not None:
+                      raise RuntimeError(f'Production manifest lists a missing file: {name}')
+                  manifest['files'][name] = hashlib.sha256(changes[f'{plugin}/{name}']).hexdigest()
+              if 'version' in manifest:
+                  manifest['version'] = '0.6.2'
+              changes[manifest_path] = json.dumps(manifest, sort_keys=True).encode()
+
+              touched = []
+              try:
+                  for path, data in changes.items():
+                      if data != backup[path]:
+                          replace(path, data)
+                          touched.append(path)
+                  for path, data in changes.items():
+                      if read(path) != data:
+                          raise RuntimeError(f'Production readback mismatch: {path}')
+                  with urlopen('https://fotovoltaicopro.it/backend/', timeout=20) as response:
+                      if response.status != 200:
+                          raise RuntimeError('Unexpected production backend status')
+              except Exception:
+                  for path in reversed(touched):
+                      try:
+                          if backup[path] is None:
+                              ftp.delete(path)
+                          else:
+                              replace(path, backup[path])
+                      except Exception:
+                          print(f'::error::Rollback failed for {path}', flush=True)
+                  raise
+              print(f'SEO audit 0.6.2 verified. Changed files: {len(touched)}.')
+          PY
