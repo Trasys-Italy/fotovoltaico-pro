@@ -73,7 +73,10 @@ jobs:
           )
           changes = {name: Path(name).read_bytes() for name in core_files}
           changes.update({f'{plugin}/{name}': (source / name).read_bytes() for name in plugin_files})
-          new_files = {f'{plugin}/src/Audit.php', 'backend/seo-oauth-return.php'}
+          new_files = {
+              f'{plugin}/src/Audit.php', 'backend/core-crypto.php',
+              'backend/seo-oauth-return.php', 'backend/smtp-core.php',
+          }
 
           with FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
               ftp.connect(host)
@@ -98,11 +101,19 @@ jobs:
                       return None
 
               def replace(path, data):
-                  temp = f'{path}.{os.environ["GITHUB_RUN_ID"]}.tmp'
-                  ftp.storbinary('STOR ' + temp, io.BytesIO(data))
-                  if read(temp) != data:
-                      raise RuntimeError(f'Temporary upload mismatch: {path}')
-                  ftp.rename(temp, path)
+                  target = PurePosixPath(path)
+                  temp = str(target.with_name(f'.seo-{os.environ["GITHUB_RUN_ID"]}-{target.name}'))
+                  try:
+                      ftp.storbinary('STOR ' + temp, io.BytesIO(data))
+                      if read(temp) != data:
+                          raise RuntimeError(f'Temporary upload mismatch: {path}')
+                      ftp.rename(temp, path)
+                  except Exception:
+                      try:
+                          ftp.delete(temp)
+                      except error_perm:
+                          pass
+                      raise
 
               backup = {path: backup_file(path) for path in changes}
               backup[manifest_path] = read(manifest_path)
