@@ -1,4 +1,4 @@
-# 2026-12-23 https://www.enel.it/sitemap.xml (urlset); filtro URL: fotovolta, pv-simulator, pannell, solare; 177 URL filtrati
+# 2026-12-30 https://www.enel.it/sitemap.xml (urlset); filtro URL: fotovolta, pv-simulator, pannell, solare; 180 URL filtrati
 https://www.enel.it/en-us/assistenza/prodotti-servizi/domande-risposte-solare-fotovoltaico
 https://www.enel.it/en-us/blog/guide/autorizzazioni-fotovoltaico
 https://www.enel.it/en-us/blog/guide/batterie-accumulo-fotovoltaico
@@ -65,6 +65,9 @@ https://www.enel.it/en-us/fotovoltaico/pannelli/enel-sun-light-6kw
 https://www.enel.it/en-us/fotovoltaico/pannelli/fotovoltaico-3kw
 https://www.enel.it/en-us/fotovoltaico/pannelli/fotovoltaico-4kw
 https://www.enel.it/en-us/fotovoltaico/pannelli/fotovoltaico-6kw
+https://www.enel.it/en-us/fotovoltaico/pannelli/sun-prime-3kw
+https://www.enel.it/en-us/fotovoltaico/pannelli/sun-prime-4kw
+https://www.enel.it/en-us/fotovoltaico/pannelli/sun-prime-6kw
 https://www.enel.it/en-us/imprese/bandi-incentivi/facility-parco-agrisolare
 https://www.enel.it/en-us/imprese/impianti-fotovoltaici
 https://www.enel.it/en-us/imprese/impianti-fotovoltaici/richiedi-informazioni

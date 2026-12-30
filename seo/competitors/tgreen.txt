@@ -1,4 +1,4 @@
-# 2026-12-09 https://www.tgreen.it/sitemap.xml (urlset)
+# 2026-12-30 https://www.tgreen.it/sitemap.xml (urlset)
 https://www.tgreen.it/
 https://www.tgreen.it/10-metodi-efficaci-per-il-risparmio-energetico-domestico
 https://www.tgreen.it/1000-pmi-le-piccole-che-fanno-grande-brescia
@@ -8,8 +8,8 @@ https://www.tgreen.it/5-innovazioni-tecnologiche-che-rendono-la-tua-casa-piu-sos
 https://www.tgreen.it/a-chi-rivolgersi-per-installare-un-impianto-fotovoltaico-aziendale
 https://www.tgreen.it/accisa-sull-energia-elettrica-autoconsumata-quando-si-paga
 https://www.tgreen.it/accumulatori-tesla-per-fotovoltaico-te-li-fornisce-t-green
-https://www.tgreen.it/agevolazioni-fiscali-per-il-fotovoltaico-nelle-aziende-le-novita-del-2026
-https://www.tgreen.it/agevolazioni-fiscali-per-il-risparmio-energetico-nel-2026-guida-per-famiglie-e-aziende
+https://www.tgreen.it/agevolazioni-fiscali-per-il-fotovoltaico-nelle-aziende-le-novita
+https://www.tgreen.it/agevolazioni-fiscali-per-il-risparmio-energetico-guida-per-famiglie-e-aziende
 https://www.tgreen.it/agevolazioni-fotovoltaico
 https://www.tgreen.it/agevolazioni-fotovoltaico-per-aziende
 https://www.tgreen.it/aggiungi-le-batterie-d-accumulo-al-tuo-impianto-fotovoltaico-esistente-ora-si-puo
@@ -23,7 +23,7 @@ https://www.tgreen.it/azienda-di-installazione-fotovoltaico
 https://www.tgreen.it/aziende-agricole-e-fotovoltaico-si-o-no-se-si-perche
 https://www.tgreen.it/aziende-che-investono-nel-fotovoltaico-esempi-e-vantaggi
 https://www.tgreen.it/bando-facility-parco-agrisolare-un-opportunita-concreta-per-le-imprese-agricole
-https://www.tgreen.it/bando-microimprese-fotovoltaico-2026-cosa-cambia-e-quali-incentivi-sono-attivi
+https://www.tgreen.it/bando-microimprese-fotovoltaico-cosa-cambia-e-quali-incentivi-sono-attivi
 https://www.tgreen.it/batteria-accumulo-con-inverter-integrato
 https://www.tgreen.it/batterie-al-gel-o-al-litio-ecco-le-differenze-e-quali-scegliere
 https://www.tgreen.it/batterie-per-fotovoltaico
@@ -40,10 +40,10 @@ https://www.tgreen.it/blog/categorie/risparmio
 https://www.tgreen.it/bolletta-luce-alta-come-darci-un-taglio
 https://www.tgreen.it/bolletta-luce-come-risparmiare
 https://www.tgreen.it/bollette-della-luce-troppo-alte-3-trucchi-per-abbatterle
-https://www.tgreen.it/bonus-fotovoltaico-2026-tutti-gli-incentivi-attivi-per-la-tua-casa
 https://www.tgreen.it/bonus-fotovoltaico-quanto-si-detrae-a-chi-spetta-e-come-ottenerlo
+https://www.tgreen.it/bonus-fotovoltaico-tutti-gli-incentivi-attivi-per-la-tua-casa
 https://www.tgreen.it/bonus-per-batterie-d-accumulo-del-fotovoltaico-cosa-sapere
-https://www.tgreen.it/bonus-ristrutturazione-fotovoltaico-2025-cosa-devi-sapere
+https://www.tgreen.it/bonus-ristrutturazione-fotovoltaico-cosa-devi-sapere
 https://www.tgreen.it/brand
 https://www.tgreen.it/brand/fotovoltaico-solaredge
 https://www.tgreen.it/brand/fotovoltaico-viessmann
@@ -131,7 +131,7 @@ https://www.tgreen.it/come-tenere-sotto-controllo-i-consumi-elettrici
 https://www.tgreen.it/componenti-di-un-impianto-fotovoltaico-guida-alla-scelta
 https://www.tgreen.it/condurre-le-aziende-all-energia-pulita-tutti-i-vantaggi
 https://www.tgreen.it/contatti
-https://www.tgreen.it/conto-termico-3-0-come-funziona-nel-2026-e-quando-conviene-davvero
+https://www.tgreen.it/conto-termico-3-0-come-funziona-e-quando-conviene-davvero
 https://www.tgreen.it/cos-e-lo-scambio-sul-posto
 https://www.tgreen.it/cos-e-una-comunita-energetica-per-il-fotovoltaico-e-come-funziona
 https://www.tgreen.it/cosa-devi-aspettarti-dallandamento-del-costo-dellenergia-elettrica
@@ -151,7 +151,7 @@ https://www.tgreen.it/davvero-conviene-mettere-i-pannelli-fotovoltaici-sul-tetto
 https://www.tgreen.it/decreto-fer-1-lincentivo-fotovoltaico-e-ancora-valido-nel-2024
 https://www.tgreen.it/decreto-fotovoltaico-panoramica-normativa-su-impianti-fotovoltaici-per-residenziale-e-aziendale
 https://www.tgreen.it/detrazioni-accumulo-fotovoltaico-gli-incentivi-del-2023
-https://www.tgreen.it/detrazioni-e-incentivi-fotovoltaico-tutto-quello-che-devi-sapere-per-il-2026
+https://www.tgreen.it/detrazioni-e-incentivi-fotovoltaico-tutto-quello-che-devi-sapere
 https://www.tgreen.it/devi-scegliere-l-azienda-per-il-fotovoltaico-ecco-a-cosa-stare-attento
 https://www.tgreen.it/di-che-cosa-sono-fatti-i-pannelli-fotovoltaici-sunpower
 https://www.tgreen.it/dimensione-di-un-pannello-fotovoltaico-qual-e-piu-adatto-al-tuo-tetto
@@ -172,7 +172,7 @@ https://www.tgreen.it/evento-in-t-green-dedicato-al-fotovoltaico-residenziale-i-
 https://www.tgreen.it/evento-in-t-green-per-gli-imprenditori-fotovoltaico-per-aziende-una-preziosa-opportunita
 https://www.tgreen.it/fabrizio-la-sua-nuova-casa-dipendente-dallenergia-del-sole
 https://www.tgreen.it/faq
-https://www.tgreen.it/faq/il-fotovoltaico-conviene-nel-2026
+https://www.tgreen.it/faq/il-fotovoltaico-conviene
 https://www.tgreen.it/faq/qual-e-il-rendimento-dei-pannelli-fotovoltaici
 https://www.tgreen.it/faq/quanti-kw-di-fotovoltaico-servono-per-una-casa-di-100-mq
 https://www.tgreen.it/faq/quanti-pannelli-fotovoltaici-servono-per-6-kw
@@ -190,6 +190,7 @@ https://www.tgreen.it/fotovoltaico-3-kw
 https://www.tgreen.it/fotovoltaico-5-kw
 https://www.tgreen.it/fotovoltaico-6-kw
 https://www.tgreen.it/fotovoltaico-6-kw-con-accumulo
+https://www.tgreen.it/fotovoltaico-6-kw-con-accumulo-da-10-kwh-prezzi-e-risparmio
 https://www.tgreen.it/fotovoltaico-6-kw-senza-accumulo
 https://www.tgreen.it/fotovoltaico-60-kw
 https://www.tgreen.it/fotovoltaico-70-kw
@@ -209,7 +210,7 @@ https://www.tgreen.it/fotovoltaico-con-ottimizzatori-e-moduli-ad-alto-rendimento
 https://www.tgreen.it/fotovoltaico-da-5kw-scopri-ora-se-e-adatto-per-la-tua-casa
 https://www.tgreen.it/fotovoltaico-da-6kw-e-adatto-al-fabbisogno-energetico-della-tua-casa
 https://www.tgreen.it/fotovoltaico-e-autoconsumo-come-funziona-e-come-massimizzarlo
-https://www.tgreen.it/fotovoltaico-in-aree-industriali-normativa-2026-e-incentivi
+https://www.tgreen.it/fotovoltaico-in-aree-industriali-normativa-e-incentivi
 https://www.tgreen.it/fotovoltaico-l-autoconsumo-e-la-vera-conquista
 https://www.tgreen.it/fotovoltaico-la-differenza-dei-pannelli-policristallini-e-quelli-monocristallini
 https://www.tgreen.it/fotovoltaico-lecco-7-000kwh-di-energia-solare-gratuita-e-pulita-ogni-anno
@@ -223,12 +224,12 @@ https://www.tgreen.it/fotovoltaico-per-aziende-tutti-i-vantaggi
 https://www.tgreen.it/fotovoltaico-per-aziende-unopportunita-preziosa-per-uno-sviluppo-sostenibile
 https://www.tgreen.it/fotovoltaico-per-industria-quale-impianto-scegliere
 https://www.tgreen.it/fotovoltaico-per-la-casa-le-soluzioni-t-green
-https://www.tgreen.it/fotovoltaico-per-pmi-installazioni-e-incentivi-per-il-2026
+https://www.tgreen.it/fotovoltaico-per-pmi-installazioni-e-incentivi
 https://www.tgreen.it/fotovoltaico-per-ristorante-kwh-costi-e-vantaggi
-https://www.tgreen.it/fotovoltaico-per-stalle-e-cascine-quali-incentivi-ci-sono-nel-2026
+https://www.tgreen.it/fotovoltaico-per-stalle-e-cascine-quali-incentivi-ci-sono
 https://www.tgreen.it/fotovoltaico-residenziale
 https://www.tgreen.it/fotovoltaico-scopri-i-prezzi-chiavi-in-mano-per-bifamiliari-e-villette
-https://www.tgreen.it/fotovoltaico-su-fabbricati-agricoli-le-novita-del-2026
+https://www.tgreen.it/fotovoltaico-su-fabbricati-agricoli-le-novita
 https://www.tgreen.it/fotovoltaico-su-serra-cosa-sapere
 https://www.tgreen.it/fotovoltaico-su-tetto-con-falde-irregolari-ecco-come-comportarsi
 https://www.tgreen.it/fotovoltaico-su-villa-a-brescia-da-19-80kwp-con-moduli-fotovoltaici-di-colore-nero
@@ -317,15 +318,16 @@ https://www.tgreen.it/impianto-fotovoltaico-trifase-30-kw-per-aziende
 https://www.tgreen.it/imprese-e-fotovoltaico-un-incontro-di-valore
 https://www.tgreen.it/imprese-e-green-economy-la-via-per-il-futuro-delle-aziende
 https://www.tgreen.it/in-quanto-tempo-si-ammortizza-un-impianto-fotovoltaico-aziendale
-https://www.tgreen.it/incentivi-fotovoltaico-accumulo-lombardia-2026
+https://www.tgreen.it/incentivi-fotovoltaico-accumulo-lombardia
 https://www.tgreen.it/incentivi-fotovoltaico-per-colonnine-elettriche-costi-e-novita
 https://www.tgreen.it/incentivi-fotovoltaico-tutti-gli-incentivi-del-2024
 https://www.tgreen.it/incentivi-per-agrovoltaico-quali-ci-sono-nel-2024
-https://www.tgreen.it/incentivi-statali-e-regionali-fotovoltaico-i-contributi-2026
+https://www.tgreen.it/incentivi-statali-e-regionali-fotovoltaico-i-contributi
 https://www.tgreen.it/indipendenza-energetica-come-raggiungerla
 https://www.tgreen.it/insieme-per-un-futuro-piu-pulito-il-successo-della-prima-giornata-t-green-action
 https://www.tgreen.it/insieme-si-vince-il-cuore-del-t-green-meeting-2026
 https://www.tgreen.it/installatore-viessmann-perche-scegliere-t-green
+https://www.tgreen.it/installatori-certificati-tesla-powerwall
 https://www.tgreen.it/installatori-di-impianti-fotovoltaici-in-lombardia-come-scegliere-il-partner-giusto
 https://www.tgreen.it/installazione-fotovoltaico-in-edilizia-libera-cosa-sapere
 https://www.tgreen.it/installazione-impianti-fotovoltaici-requisiti-costi-riferimenti
@@ -398,7 +400,7 @@ https://www.tgreen.it/perche-l-aumento-di-potenza-del-fotovoltaico-e-necessario
 https://www.tgreen.it/perche-ricaricare-le-auto-elettriche-con-colonnine-alimentate-da-pannelli-fotovoltaici
 https://www.tgreen.it/perche-scegliere-t-green
 https://www.tgreen.it/piano-transizione-5-0-per-il-fotovoltaico
-https://www.tgreen.it/pnrr-fotovoltaico-2026-tutto-quello-che-devi-sapere
+https://www.tgreen.it/pnrr-fotovoltaico-tutto-quello-che-devi-sapere
 https://www.tgreen.it/premio-performance-eccellente-e-qualifica-premium-per-le-installazioni-tesla-i-nuovi-traguardi-di-t-green
 https://www.tgreen.it/preventivo-di-installazione-pannelli-fotovoltaici-quali-sono-i-costi
 https://www.tgreen.it/preventivo-fotovoltaico-i-prezzi-di-t-green
@@ -494,7 +496,6 @@ https://www.tgreen.it/t-green-dona-1-per-ogni-impianto-fotovoltaico-installato-a
 https://www.tgreen.it/t-green-e-medicus-mundi-auguri-di-natale-e-solidarieta
 https://www.tgreen.it/t-green-festeggia-10-anni-di-attivita-con-una-nuova-veste-grafica
 https://www.tgreen.it/t-green-incontra-hai-fatto-un-affare-a-scegliere-il-fotovoltaico
-https://www.tgreen.it/t-green-installatori-certificati-tesla-powerwall-dal-2016
 https://www.tgreen.it/t-green-installatori-sunpower-certificati
 https://www.tgreen.it/t-green-installatori-sunpower-in-lombardia-dal-2013
 https://www.tgreen.it/t-green-installatori-ufficiali-solaredge-dal-2013
